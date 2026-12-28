@@ -44,6 +44,8 @@ Place new types in the matching domain subpackage rather than the layer root.
 5. Services/managers read/write entities via repositories.
 6. Response DTOs are returned to the client.
 
+When a controller or service throws, the exception goes to `GlobalExceptionHandler`, which returns the shared JSON error envelope. Failures in the security chain (steps 1 and 2) never reach a controller, so `ApiErrorResponseWriter` writes the same envelope there.
+
 ## Security Architecture
 
 - Token auth: Firebase ID tokens.
@@ -94,10 +96,12 @@ Access model types:
 - **Transactions**
   - Service-layer transaction boundaries coordinate multi-step operations.
 - **Error handling**
-  - Controllers catch `RuntimeException` and return a mapped status with a plain-text message (typically 404; wall writes 400; unread notification GET `/short` 401; all-inbox GET `/all` 404).
-  - Discussion reply maps `IllegalArgumentException` to **400** and other `RuntimeException`s to **404**.
-  - `FirebaseAuthFilter` returns JSON `401` for invalid tokens.
-  - `POST /api/accounts/session` still uses `ResponseStatusException` for missing auth.
+  - All errors use one JSON envelope: `code`, `message`, `status`, `path`, `timestamp` (`ApiErrorResponse`).
+  - Services throw typed exceptions from `app.VBeta.api.error`. Each one carries an `ApiErrorCode` that sets its HTTP status (400, 401, 403, 404, or 409).
+  - `GlobalExceptionHandler` (`@RestControllerAdvice`) is the single mapping point for controller and service errors. Controllers do not catch exceptions to choose a status.
+  - `FirebaseAuthFilter`, `ApiAuthenticationEntryPoint`, and `ApiAccessDeniedHandler` cover the security chain and write the envelope through `ApiErrorResponseWriter`.
+  - Unhandled exceptions are logged and returned as a generic **500**.
+  - Full reference: [`docs/api/error-handling.md`](../api/error-handling.md).
 
 ## Request/Permission Patterns
 
@@ -118,5 +122,5 @@ Access model types:
 
 ## Constraints and Technical Debt Notes
 
-- Error payloads are not fully standardized across all failure paths.
+- Spring framework errors such as unsupported methods, unknown URLs, and unsupported content types currently reach the catch-all handler and return **500**.
 - Role-permission cache behavior and refresh strategy should be considered when permission models evolve.

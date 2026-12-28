@@ -111,4 +111,4 @@ Supporting auth/session modules:
 
 - Route protection is mostly client-side behavior (UX gating), with backend as final authority.
 - Some UX controls are role-name based and should be validated against backend permissions.
-- API error handling is distributed across pages/modules and can benefit from centralization in future refactors.
+- API error parsing is still spread across the `src/api/*` modules, which read the response body as text. The backend now returns a JSON error envelope, so a shared parser is planned in Sprint 8 Phase 4 (see [`docs/sprints/api-reliability.md`](../sprints/api-reliability.md)).

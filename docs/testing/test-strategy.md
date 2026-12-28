@@ -16,8 +16,10 @@ This strategy defines how we validate correctness, authorization behavior, and r
 - Test styles in repo:
   - application/context smoke tests
   - `@WebMvcTest` Mockito controller tests (MockMvc, filters off, mocked services) covering `/api/...` routes
+  - error envelope tests: `GlobalExceptionHandlerTest` for exception mapping, and `SecurityErrorEnvelopeTest` for 401 envelopes and CORS headers with security filters on
   - integration-style tests under `Integration_Test/*`
 - Profiles/config:
+  - `TestFirebaseIdTokenVerifier` replaces the Firebase SDK verifier in the `test` profile and rejects every token
   - `application-test.yml` uses H2 by default
   - integration tests under `Integration_Test/*` now use PostgreSQL datasource overrides aligned with runtime DB settings
 

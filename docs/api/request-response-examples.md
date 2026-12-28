@@ -14,6 +14,48 @@ Auth header for protected routes:
 Authorization: Bearer <firebase_id_token>
 ```
 
+## Error Responses
+
+Every error uses the same JSON body. The "Error examples" lists below give the status for each case.
+
+Duplicate report, `POST /api/report/create` (409):
+
+```json
+{
+  "code": "CONFLICT",
+  "message": "Report already exists",
+  "status": 409,
+  "path": "/api/report/create",
+  "timestamp": "2026-12-28T17:43:00Z"
+}
+```
+
+Blank field, `PATCH /api/moderate/appeal` (400):
+
+```json
+{
+  "code": "VALIDATION_ERROR",
+  "message": "adminReason: must not be blank",
+  "status": 400,
+  "path": "/api/moderate/appeal",
+  "timestamp": "2026-12-28T17:43:00Z"
+}
+```
+
+Role not allowed, `GET /api/accounts` as a climber (403):
+
+```json
+{
+  "code": "FORBIDDEN",
+  "message": "Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS",
+  "status": 403,
+  "path": "/api/accounts",
+  "timestamp": "2026-12-28T17:43:00Z"
+}
+```
+
+See [`error-handling.md`](./error-handling.md) for all codes and mappings.
+
 ## 1) Sync Account Session
 
 ### Request
@@ -475,8 +517,10 @@ Side effect: parent author (`replyToId`) receives a `DISCUSSION_REPLY` inbox row
 
 ### Error examples
 
-- `400` — incomplete video pair, mismatched `replyToId`/problem, or duplicate identical reply under the same parent
-- `404` — missing/deleted parent, inactive problem, or missing auth/account
+- `400` — incomplete video pair, or mismatched `replyToId`/problem
+- `401` — missing auth or no account matches the UID
+- `404` — missing parent or inactive problem
+- `409` — parent is already deleted, or duplicate identical reply under the same parent
 
 ## 9) Suggest Perceived Grade
 
@@ -733,10 +777,9 @@ Empty body.
 ### Error examples
 
 - `400` when `reportReason` is blank or required fields/enums are missing
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the target is missing/deleted, the reporter owns the discussion / is the reported user, or a duplicate report already exists
-
-Example duplicate reason: `Report already exists`.
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `404` when the target is missing/deleted, or the reporter owns the discussion / is the reported user
+- `409` when a duplicate report already exists (`Report already exists`)
 
 ## 16) Get Admin Report Queue (Action-gated)
 
@@ -824,8 +867,9 @@ The admin UI at `/reports` lists this payload in API order and opens a detail di
 
 ### Error examples
 
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the caller is not allowed `VIEW_REPORTS`, or `reportId` does not exist
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the caller is not allowed `VIEW_REPORTS`
+- `404` when `reportId` does not exist
 
 Empty queue or a hidden/dismissed-only case is `200` with `"reports": []`, not 404.
 
@@ -871,9 +915,9 @@ Dismiss notifies each reporter (`REPORT_DISMISSED`) and does not notify the owne
 
 ### Error examples
 
-- `400` when `reportIds` is missing, `decision` is missing, or `reason` is blank
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the caller is not allowed `MODERATE_REPORT`, or `decision` is an appeal type (`Appeal decisions are not supported on this endpoint.`)
+- `400` when `reportIds` is missing, `decision` is missing, `reason` is blank, or `decision` is an appeal type (`Appeal decisions are not supported on this endpoint.`)
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the caller is not allowed `MODERATE_REPORT`
 
 ## 18) Get Unread Notifications (Authenticated)
 
@@ -1038,8 +1082,7 @@ Empty array is a valid `200` when the requested page has no rows.
 ### Error examples
 
 - `400` when `offset` is not an integer
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when auth context is missing or no account matches the UID
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
 
 ## 20) Mark Notification Read (Authenticated)
 
@@ -1059,8 +1102,8 @@ Empty body.
 ### Error examples
 
 - `400` when `notificationId` is missing
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the id does not exist, or the row belongs to another user
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `404` when the id does not exist or the row belongs to another user
 
 ## 21) Get Moderation Logbook (Action-gated)
 
@@ -1146,8 +1189,9 @@ The admin UI at `/logbook` lists this payload newest-first (page size 25), opens
 ### Error examples
 
 - `400` when `offSetPlace` is `0` or negative
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the caller is not allowed `VIEW_MODERATION_LOGS`, or `moderationId` does not exist
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the caller is not allowed `VIEW_MODERATION_LOGS`
+- `404` when `moderationId` does not exist
 
 ## 22) Create Appeal (Authenticated)
 
@@ -1177,8 +1221,10 @@ Empty body.
 ### Error examples
 
 - `400` when `reportId` is missing or `appealReason` is blank
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the report is ineligible (`Appeal is not allowed`), or an appeal already exists (`Appeal already exists`)
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the report is ineligible or the caller is not the owner (`Appeal is not allowed`)
+- `404` when the report does not exist (`Report not found`)
+- `409` when an appeal already exists (`Appeal already exists`)
 
 ## 22b) Get Owner Deletion Notice (Authenticated)
 
@@ -1233,8 +1279,9 @@ The UI at `/appeals?reportId=` uses this payload for the deletion reason, conten
 When an appeal exists, `appeal` is an `AppealDTO` (`appealId`, `report`, `appealUser`, `appealReason`) matching section 23.
 ### Error examples
 
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing or the report is ineligible (`Appeal is not allowed`)
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the report is ineligible or the caller is not the owner (`Appeal is not allowed`)
+- `404` when the report does not exist (`Report not found`)
 
 ## 23) Get Appeals (Action-gated)
 
@@ -1306,8 +1353,9 @@ Empty queue is `200` with `"appeals": []`, not 404.
 
 ### Error examples
 
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the caller is not allowed `VIEW_APPEALS`, or `appealId` / `reportId` does not exist / was filed by the viewing admin
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the caller is not allowed `VIEW_APPEALS`
+- `404` when `appealId` / `reportId` does not exist or the appeal was filed by the viewing admin
 
 ## 24) Resolve Appeal (Action-gated)
 
@@ -1350,6 +1398,7 @@ Empty body.
 ### Error examples
 
 - `400` when `appealId` is missing, `appealStatus` is missing/`OPEN`, or `adminReason` is blank
-- `401` when the caller is a guest or the Firebase token is invalid
-- `404` when the account is missing, the caller is not allowed `MODERATE_APPEAL`, or the appeal is missing / already decided / filed by the acting admin
+- `401` when the caller is a guest, the Firebase token is invalid, or no account matches the UID
+- `403` when the caller is not allowed `MODERATE_APPEAL`
+- `404` when the appeal is missing / already decided / filed by the acting admin
 

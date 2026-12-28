@@ -107,6 +107,8 @@ This section documents the authentication and authorization features that are cu
    - `v-beta/src/lib/emailVerification.js`
 - Backend auth filter and authorization:
   - `server/src/main/java/app/VBeta/config/security/FirebaseAuthFilter.java`
+  - `server/src/main/java/app/VBeta/config/security/ApiAuthenticationEntryPoint.java` (401 when not signed in)
+  - `server/src/main/java/app/VBeta/config/security/ApiAccessDeniedHandler.java` (403 from Spring Security)
   - `server/src/main/java/app/VBeta/application/AuthorizationService.java`
 - Content report and notification APIs:
   - `v-beta/src/api/reports.js`

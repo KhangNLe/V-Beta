@@ -14,27 +14,32 @@ All application routes are under `/api`. CORS is configured for `/api/**`.
 - **Authenticated:** requires `Authorization: Bearer <firebase_id_token>`.
 - **Action-gated:** authenticated + role permission check via backend `ActionDefinition`.
 
-If a bearer token is invalid/expired, the backend returns `401` with:
+### Error responses
+
+Every error uses the same JSON envelope. For example, an invalid or expired bearer token returns `401` with:
 
 ```json
-{"error":"Invalid or expired Firebase token"}
+{
+  "code": "UNAUTHORIZED",
+  "message": "Invalid or expired Firebase token",
+  "status": 401,
+  "path": "/api/account",
+  "timestamp": "2026-12-28T17:43:00Z"
+}
 ```
 
-### Controller error mapping
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid payload, parameter, or business-rule input |
+| 401 | `UNAUTHORIZED` | Missing/invalid token, or no account matches the Firebase UID |
+| 403 | `FORBIDDEN` | Signed in, but not allowed by role or ownership |
+| 404 | `NOT_FOUND` | Resource missing or hidden from the caller |
+| 409 | `CONFLICT` | Duplicate, or already deleted |
+| 500 | `INTERNAL_ERROR` | Unexpected failure, with a generic message |
 
-Most controllers catch service failures themselves (plain-text body, not a JSON envelope):
+Controllers do not map errors themselves. `GlobalExceptionHandler` handles controller and service failures, and the security filter chain writes the same envelope. See [`error-handling.md`](./error-handling.md) for the full mapping.
 
-- `RuntimeException` → typically **404**
-  - wall/problem write endpoints (`create`/`delete`/`reset`) → **400**
-  - `GET /api/notification/short` → **401**
-  - `GET /api/notification/all` → **404**
-  - `PATCH /api/notification/short` → **404**
-- uncaught `Exception` → **500**
-- bean-validation failures (`@Valid`) still return **400** from Spring
-
-Authorization failures thrown as `RuntimeException` therefore follow the controller mapping above (usually 404 or 400), not a dedicated 403.
-
-Account session (`POST /api/accounts/session`) still throws `ResponseStatusException` **401** when the security context is missing.
+Unless an endpoint says otherwise, authenticated endpoints return `401` when the token is missing or invalid, and action-gated endpoints return `403` when the role lacks the required action.
 
 ## Public Endpoints
 
@@ -187,7 +192,11 @@ Discussion delete behavior (comment, beta, and mixed `DELETE` endpoints):
   - Content rules: at least one kind required; video fields must be supplied as a pair; duplicate identical replies by the same user under the same parent are rejected.
   - Side effect: writes a `DISCUSSION_REPLY` inbox notification to the parent author unless the replier is that author.
   - Response: `201` with `UserDiscussionData` (`parentDiscussionId` set).
-  - Errors: `400` for validation / incomplete / mismatched / duplicate payloads (`IllegalArgumentException`); `404` for missing auth, unknown user, inactive problem, or missing/deleted parent.
+  - Errors:
+    - `400` for validation, incomplete, or mismatched payloads
+    - `401` when no account matches the UID
+    - `404` when the problem is inactive/missing or the parent does not exist
+    - `409` when the parent is already deleted or the reply is a duplicate
 
 - `DELETE /api/discussion/discussion-content`
   - Purpose: delete a mixed discussion. Author: root marked deleted and the comment row, beta row, and GCS object are permanently removed. Admin on another user's post: soft delete (child rows and GCS object kept). Problem timelines keep a placeholder (`isDeleted = true`) in both cases.
@@ -238,8 +247,9 @@ Wall-section and problem images use the signed-PUT pattern documented for soluti
     - `uploadObjectName`
     - `publicURL`
   - Errors:
-    - `400` unsupported extension/content type (`IllegalArgumentException`)
-    - `404` user missing or role not permitted (`RuntimeException`)
+    - `400` unsupported extension/content type
+    - `401` no account matches the UID
+    - `403` role not permitted, or `userid` does not match the caller
 
 - `PATCH /api/social/image/upload`
   - Purpose: persist image metadata after the client uploads to GCS. The UI calls this when the user saves or submits add, not when they pick a file. A previous GCS object is deleted when its key differs from `objectFileName`. The stored object must be at most 8 MB. `USER_ACCOUNT` is accepted by the API; profile persistence and UI are not part of Sprint 6.
@@ -252,19 +262,22 @@ Wall-section and problem images use the signed-PUT pattern documented for soluti
     - `userId` when `targetType=USER_ACCOUNT`
   - Response: `200` (empty body)
   - Errors:
-    - `400` validation, authorization, or business rule failure (`RuntimeException`)
+    - `400` validation failure, uploaded object missing or empty, or image over 8 MB
+    - `401` no account matches the UID
+    - `403` role not permitted, or `userId` does not match the caller
+    - `404` target wall or problem not found
 
 - `DELETE /api/social/image/problem?climbingProblemId={id}`
   - Purpose: delete the GCS object and clear problem image metadata.
   - Required action: `UPLOAD_PROBLEM_IMAGE`
   - Response: `200` (empty body)
-  - Errors: `404` when unauthorized, user/problem missing, or storage delete fails
+  - Errors: `401` when no account matches the UID; `403` when the role is not permitted; `404` when the problem or stored object is missing
 
 - `DELETE /api/social/image/wall?wallSectionId={id}`
   - Purpose: delete the GCS object and clear wall section image metadata.
   - Required action: `UPLOAD_WALL_IMAGE`
   - Response: `200` (empty body)
-  - Errors: `404` when unauthorized, wall missing, or storage delete fails
+  - Errors: `401` when no account matches the UID; `403` when the role is not permitted; `404` when the wall or stored object is missing
 
 Feature overview: `docs/features/wall-problem-images.md`.
 
@@ -282,13 +295,14 @@ Create-report is **authenticated, not action-gated**. There is no `CREATE_REPORT
   - Server-owned fields: reporter, `OPEN` status, timestamps.
   - Response: `200` with empty body.
   - Side effect: writes a `REPORT_CREATED` event (`target_type = REPORT`, actor = reporter) and unread inbox rows for **admins only**. The reporter is skipped if they are an admin. The content owner is not notified on create.
-  - Duplicate rules (service throws; controller currently maps `RuntimeException` to **404**):
+  - Duplicate rules (either one returns **409**):
     1. Same reporter + same target with status `OPEN` (category ignored).
     2. Same reporter + same target + same category, any status (same category cannot be reused after dismiss).
   - Errors:
     - `400` when required fields are missing/invalid (blank reason, missing enums/`targetId`)
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the reporter account is missing, the target is missing/deleted, the reporter owns the discussion / is the reported user, or a duplicate report already exists
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `404` when the target is missing/deleted, or the reporter owns the discussion / is the reported user
+    - `409` when a duplicate report already exists (`Report already exists`)
   - Product note: Sprint 5 UI on the problem page submits discussion comments/betas (`DISCUSSION`) via `v-beta/src/api/reports.js`. Category and reason are required; reason max is 250. Own discussions are not reportable. The API also accepts wall, problem, and user targets.
 
 Admin queue and detail are action-gated (`VIEW_REPORTS`). Resolve is action-gated (`MODERATE_REPORT`). Logbook is action-gated (`VIEW_MODERATION_LOGS`). Appeal create is authenticated only. Appeal queue/detail are action-gated (`VIEW_APPEALS`). Appeal resolve is action-gated (`MODERATE_APPEAL`). See Action-Gated Endpoints below.
@@ -320,8 +334,7 @@ Inbox APIs are **authenticated, not action-gated**. Any signed-in role may call 
   - Frontend: `/notifications` requests this with `offset` (Previous/Next, page size 10) and overlays unread ids from `GET /short` so the UI can still mark read vs unread.
   - Errors:
     - `400` when `offset` is not an integer
-    - `401` when unauthenticated or the Firebase token is invalid (Spring Security)
-    - `404` when auth context is missing or no account matches the UID (controller maps `RuntimeException` to not-found)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
 
 - `PATCH /api/notification/short?notificationId={id}`
   - Purpose: mark one of the caller's notifications as read (`readAt` set). Already-read rows succeed as a no-op.
@@ -330,8 +343,8 @@ Inbox APIs are **authenticated, not action-gated**. Any signed-in role may call 
   - Response: `200` with empty body.
   - Errors:
     - `400` when `notificationId` is missing
-    - `401` when unauthenticated or the Firebase token is invalid (Spring Security)
-    - `404` when auth context is missing, the account is missing, the id does not exist, or the row belongs to another user
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `404` when the id does not exist or the row belongs to another user
 
 There is no mark-all-read endpoint in this slice.
 
@@ -451,8 +464,9 @@ There is no mark-all-read endpoint in this slice.
       - `queueScore` (sum of `categoryScore`)
   - Empty `reports` is a valid `200` (nothing visible, or get-by-id hidden / no remaining OPEN siblings).
   - Errors:
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the caller lacks `VIEW_REPORTS`, or `reportId` does not exist
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the caller lacks `VIEW_REPORTS`
+    - `404` when `reportId` does not exist (`Report not found`)
   - Product note: Sprint 5 queue/detail UI is `/reports` (admin-only). It lists ranked OPEN cases and resolves discussion comments/betas with required notes (`REPORT_DISMISSED` or `CONTENT_REMOVED`). The mapper also serializes problem/wall/user targets if those rows exist.
 
 - `POST /api/moderate/report`
@@ -470,9 +484,9 @@ There is no mark-all-read endpoint in this slice.
     - dismiss → reporter `REPORT_DISMISSED`; owner is not notified
     - remove → reporter `REPORT_APPROVED`; owner `CONTENT_REMOVED` once
   - Errors:
-    - `400` when `reportIds` / `decision` / `reason` fail bean validation (missing list, missing decision, blank reason)
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the caller lacks `MODERATE_REPORT`, or `decision` is `APPEAL_APPROVED` / `APPEAL_DENIED` (`Appeal decisions are not supported on this endpoint.`)
+    - `400` when `reportIds` / `decision` / `reason` fail bean validation (missing list, missing decision, blank reason), or `decision` is `APPEAL_APPROVED` / `APPEAL_DENIED` (`Appeal decisions are not supported on this endpoint.`)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the caller lacks `MODERATE_REPORT`
   - Product note: Sprint 5 resolve is discussion comments and betas only. Appeals are out of this endpoint.
 
 - `GET /api/moderate/logbook`
@@ -492,9 +506,10 @@ There is no mark-all-read endpoint in this slice.
       - `createdAt`
   - Empty `moderationLogs` is a valid `200` (no decisions yet, or the page is past the last row).
   - Errors:
-    - `400` when `offSetPlace` is `<= 0`
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the caller lacks `VIEW_MODERATION_LOGS`, or `moderationId` does not exist (`Moderation not found`)
+    - `400` when `offSetPlace` is `<= 0` or not an integer
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the caller lacks `VIEW_MODERATION_LOGS`
+    - `404` when `moderationId` does not exist (`Moderation not found`)
   - Product note: no report-id or date filter in this slice. Appeal resolve writes `APPEAL_APPROVED` / `APPEAL_DENIED` rows here. Sprint 5 UI is admin-only `/logbook` (paged list, read-only detail, `.txt` download).
 
 - `POST /api/moderate/appeal`
@@ -508,8 +523,10 @@ There is no mark-all-read endpoint in this slice.
   - Response: `201` with empty body.
   - Errors:
     - `400` when `reportId` / `appealReason` fail bean validation
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the report is missing/ineligible (`Appeal is not allowed`), or an appeal already exists (`Appeal already exists`)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the report is ineligible or the caller is not the owner (`Appeal is not allowed`)
+    - `404` when the report does not exist (`Report not found`)
+    - `409` when an appeal already exists (`Appeal already exists`)
   - Product note: Sprint 5 owner UI is `/appeals?reportId=` (notification deep-link).
 
 - `GET /api/moderate/appeal/notice`
@@ -527,8 +544,9 @@ There is no mark-all-read endpoint in this slice.
     - `canAppeal` (`true` only for `CONTENT_REMOVED` with no appeal row)
     - `appeal` (`AppealDTO`, or omitted/`null` when none)
   - Errors:
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing or the report is missing/ineligible (`Appeal is not allowed` / `Report not found`)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the report is ineligible or the caller is not the owner (`Appeal is not allowed`)
+    - `404` when the report does not exist (`Report not found`)
 
 - `GET /api/moderate/appeal`
   - Required action: `VIEW_APPEALS` (admin)
@@ -546,8 +564,9 @@ There is no mark-all-read endpoint in this slice.
       - `appealReason`
   - Empty `appeals` is a valid `200` (no OPEN appeals, or every OPEN appeal was filed by the viewing admin).
   - Errors:
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the caller lacks `VIEW_APPEALS`, or `appealId` / `reportId` does not exist / was filed by the viewing admin (`Appeal not found`)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the caller lacks `VIEW_APPEALS`
+    - `404` when `appealId` / `reportId` does not exist or the appeal was filed by the viewing admin (`Appeal not found` / `Report not found`)
 
 - `PATCH /api/moderate/appeal`
   - Required action: `MODERATE_APPEAL` (admin)
@@ -562,9 +581,10 @@ There is no mark-all-read endpoint in this slice.
   - Response: `200` with empty body.
   - Product note: `/appeal-queue` detail sends this body (required comments + Approve/Deny).
   - Errors:
-    - `400` when `appealId` / `appealStatus` / `adminReason` fail bean validation, or `appealStatus` is `OPEN` (`Invalid appeal status`)
-    - `401` when unauthenticated or the Firebase token is invalid
-    - `404` when the account is missing, the caller lacks `MODERATE_APPEAL`, or the appeal is missing / already decided / filed by the acting admin (`Appeal not found`)
+    - `400` when `appealId` / `appealStatus` / `adminReason` fail bean validation, or `appealStatus` is `OPEN` (`Malformed request body`)
+    - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
+    - `403` when the caller lacks `MODERATE_APPEAL`
+    - `404` when the appeal is missing / already decided / filed by the acting admin (`Appeal not found`)
 
 ## Related Docs
 

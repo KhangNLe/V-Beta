@@ -6,7 +6,7 @@ Sprint 8 standardizes API failure handling. The backend will produce one JSON er
 
 This document is the **source of truth** for the Sprint 8 error contract and implementation plan. Rules marked **MUST** are normative.
 
-**Status:** In progress. Phase 3 controller and security-path alignment is in place. Frontend parsing and remaining docs/tests come in later phases.  
+**Status:** In progress. The backend work (Phases 1–3) and its docs are done. Phase 4 (frontend parsing) is next and must ship in the same release as the backend.  
 **Roadmap:** [`docs/implementation-roadmap.md`](../implementation-roadmap.md)  
 **Current error behavior:** [`docs/api/error-handling.md`](../api/error-handling.md)  
 **Known limitation:** [`docs/known-issues-and-limitations.md`](../known-issues-and-limitations.md) (item 3)
@@ -69,21 +69,23 @@ Estimated duration: 2 weeks
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Update MVC and integration tests for JSON errors and corrected statuses | Backend | Planned |
+| Update MVC and integration tests for JSON errors and corrected statuses | Backend | Done |
 | Add parser unit tests and update API module tests | Frontend | Planned |
-| Update API, architecture, testing, and known-issues docs | Docs | Planned |
-| Add/adjust manual cases API-02 through API-06 | QA/Docs | Planned |
+| Update API, architecture, testing, and known-issues docs for the backend changes | Docs | Done |
+| Update frontend architecture and known-issues docs after Phase 4 | Docs | Planned |
+| Add/adjust manual cases API-02 through API-06 | QA/Docs | Done |
+| Run manual cases API-02 through API-06 | QA | Planned |
 
 ### Sprint 8 acceptance criteria
 
-- [ ] All API error responses use JSON with `code`, `message`, `status`, `path`, `timestamp`
-- [ ] Controllers no longer catch and remap exceptions locally
-- [ ] `@RestControllerAdvice` is the single mapping point for MVC errors
-- [ ] Invalid/expired Firebase tokens and missing Spring Security auth use the same envelope
-- [ ] `@Valid` and type-mismatch failures use the same envelope with status 400
-- [ ] Unauthenticated calls return 401; authenticated but unauthorized calls return 403
-- [ ] Missing resources return 404; duplicate report/appeal/reply return 409
-- [ ] 500 responses use a generic client message and do not leak internals
+- [x] All API error responses use JSON with `code`, `message`, `status`, `path`, `timestamp`
+- [x] Controllers no longer catch and remap exceptions locally
+- [x] `@RestControllerAdvice` is the single mapping point for MVC errors
+- [x] Invalid/expired Firebase tokens and missing Spring Security auth use the same envelope
+- [x] `@Valid` and type-mismatch failures use the same envelope with status 400
+- [x] Unauthenticated calls return 401; authenticated but unauthorized calls return 403
+- [x] Missing resources return 404; duplicate report/appeal/reply return 409
+- [x] 500 responses use a generic client message and do not leak internals
 - [ ] Frontend API modules parse the envelope through one shared helper
 - [ ] Success payloads and happy-path status codes are unchanged
 - [ ] Backend and frontend automated tests cover the new error contract
@@ -100,9 +102,21 @@ Estimated duration: 2 weeks
 
 ## Current State
 
-The backend has no global handler and no typed API exceptions. Almost every service throws `RuntimeException`. Controllers catch those failures and return the exception message as plain text.
+**Backend:** services throw typed exceptions, `GlobalExceptionHandler` maps them, and the security chain writes the same envelope through `ApiErrorResponseWriter`. See [`docs/api/error-handling.md`](../api/error-handling.md).
 
-| Situation | Current status |
+**Frontend:** `v-beta/src/api/*` modules still read error bodies as text, so raw JSON can appear in messages until Phase 4 ships.
+
+**Open backend follow-ups:**
+
+- Unsupported HTTP methods, unknown URLs, and unsupported content types return 500 instead of 405, 404, and 415
+- `GET /api/account` and `DELETE /api/account/deletion` return 404 when the signed-in caller has no account row, while other endpoints return 401
+- `GET /api/discussion/solution-beta/upload-url` returns 500 for an inactive or unknown problem
+
+## Before Sprint 8
+
+This section records the behavior the sprint replaced. The backend had no global handler and no typed API exceptions. Almost every service threw `RuntimeException`, and controllers caught those failures and returned the exception message as plain text.
+
+| Situation | Previous status |
 |---|---|
 | Most `RuntimeException`s, including missing auth and permission failures | 404 |
 | Wall/problem writes, image metadata save | 400 |
@@ -118,13 +132,13 @@ The backend has no global handler and no typed API exceptions. Almost every serv
 
 Frontend parsing is split across modules. Some throw only the status, some read `response.text()`, and `reports`, `appeals`, `moderation`, and `notifications` each keep a local `readErrorDetail`.
 
-Known gaps this sprint closes:
+Gaps this sprint set out to close:
 
 - No shared JSON error envelope
-- Permission failures currently look like 404/400
-- Duplicate report/appeal currently looks like 404
-- Invalid grade range is documented as 400 in some places and returned as 404 by the controller
-- Clients cannot rely on one error shape
+- Permission failures looked like 404/400
+- Duplicate report/appeal looked like 404
+- Invalid grade range was documented as 400 in some places and returned as 404 by the controller
+- Clients could not rely on one error shape
 
 ## Error Payload Contract
 
@@ -202,9 +216,9 @@ This sprint uses the custom envelope above. RFC 7807 `ProblemDetail` is availabl
 ```json
 {
   "code": "FORBIDDEN",
-  "message": "Role CLIMBER is not allowed to perform action VIEW_REPORTS",
+  "message": "Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS",
   "status": 403,
-  "path": "/api/report/reports",
+  "path": "/api/accounts",
   "timestamp": "2026-12-28T17:43:00Z"
 }
 ```

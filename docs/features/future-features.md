@@ -132,9 +132,10 @@ This document tracks ideas that are not fully implemented in the current release
 - **Effort:** Small
 - **Area:** API Reliability / Developer Experience
 - **Target sprint:** Sprint 8
-- **Current Gap:** Error responses are not fully standardized across all backend failure paths.
-- **Potential Work:** Add a centralized global exception handler in the server using Spring `@RestControllerAdvice` and enforce a standardized error message format across all server endpoints (for example: `code`, `message`, `status`, `path`, `timestamp`).
-- **Dependencies:** Exception mapping strategy, standardized error payload contract, and frontend/API client error parsing updates.
+- **Status:** Backend done. Controllers, services, and the security chain return one JSON envelope (`code`, `message`, `status`, `path`, `timestamp`).
+- **Current Gap:** Frontend API modules still read error bodies as text.
+- **Remaining Work:** Add the shared frontend parser (Sprint 8 Phase 4), and return 404/405/415 instead of 500 for Spring framework errors.
+- **Dependencies:** The frontend parser must ship in the same release as the backend change.
 
 ### 15) DB-Enforced XOR Integrity for `discussion_root` Children
 
