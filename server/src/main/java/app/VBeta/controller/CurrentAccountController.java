@@ -1,5 +1,6 @@
 package app.VBeta.controller;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.account.UserAccountDTO;
 import app.VBeta.application.AccountService;
 import app.VBeta.application.AuthorizationService;
@@ -8,7 +9,6 @@ import app.VBeta.repository.UserAccountRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -43,29 +43,22 @@ public class CurrentAccountController {
     /**
      * Returns profile information for the currently authenticated account.
      *
-     * @param authentication Spring Security authentication object for current request
      * @return current account payload including role information
      */
     @GetMapping("/account")
-    public ResponseEntity<?> currentAccount(Authentication authentication) {
-        try {
-            String firebaseUid = (String) authentication.getPrincipal();
-            UserAccount account = userAccountRepository.findByFirebaseUidWithRole(firebaseUid)
-                    .orElseThrow(() -> new IllegalStateException("Account not found for UID " + firebaseUid));
+    public ResponseEntity<UserAccountDTO> currentAccount() {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        UserAccount account = userAccountRepository.findByFirebaseUidWithRole(firebaseUid)
+                .orElseThrow(() -> new NotFoundException("Account not found for the requested UID"));
 
-            String role = account.getGymRole() != null ? account.getGymRole().getRoleType().name() : null;
-            UserAccountDTO response = new UserAccountDTO(
-                    account.getId(),
-                    account.getUsername(),
-                    account.getEmail(),
-                    role
-            );
-            return ResponseEntity.ok(response);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        String role = account.getGymRole() != null ? account.getGymRole().getRoleType().name() : null;
+        UserAccountDTO response = new UserAccountDTO(
+                account.getId(),
+                account.getUsername(),
+                account.getEmail(),
+                role
+        );
+        return ResponseEntity.ok(response);
     }
 
     /**

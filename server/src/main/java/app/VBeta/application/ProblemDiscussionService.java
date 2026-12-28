@@ -1,5 +1,8 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.ForbiddenException;
 import app.VBeta.api.dto.discussions.*;
 import app.VBeta.api.dto.discussions.comment.CommentDeletionRequest;
 import app.VBeta.api.dto.discussions.comment.DiscussionCommentRequest;
@@ -183,7 +186,7 @@ public class ProblemDiscussionService {
     private UserAccount getUserAccount(String firebaseUid){
         UserAccount account =  userAccountManager.findUserAccount(firebaseUid);
         if (account == null){
-            throw new RuntimeException("User Account with the unique firebase ID does not exist. Please log in and try again.");
+            throw new UnauthorizedException("User Account with the unique firebase ID does not exist. Please log in and try again.");
         }
         return account;
     }
@@ -230,7 +233,7 @@ public class ProblemDiscussionService {
     private UserAccount getUserAccount(Long userId){
         UserAccount account =  userAccountManager.findUserAccountById(userId);
         if (account == null){
-            throw new RuntimeException("User Account with the unique firebase ID does not exist. Please log in and try again.");
+            throw new UnauthorizedException("User Account with the unique firebase ID does not exist. Please log in and try again.");
         }
         return account;
     }
@@ -238,7 +241,7 @@ public class ProblemDiscussionService {
     private ClimbingProblem getActiveClimbingProblem(Long problemId){
         ClimbingProblem problem = climbingProblemManager.getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException(String.format("The problem with ID %d does not exist or no longer active.", problemId));
+            throw new NotFoundException(String.format("The problem with ID %d does not exist or no longer active.", problemId));
         }
         return problem;
     }
@@ -253,7 +256,7 @@ public class ProblemDiscussionService {
     private void validateDeletionOwnerObject(UserAccount user, Long authorId){
         if (!Objects.equals(user.getId(), authorId) &&
                 !user.getGymRole().getRoleType().equals(RoleType.ADMIN)){
-            throw new RuntimeException("Invalid Action. Cannot remove object from different author");
+            throw new ForbiddenException("Invalid Action. Cannot remove object from different author");
         }
     }
 
@@ -277,7 +280,7 @@ public class ProblemDiscussionService {
             discussion = discussionRootManager.findDiscussionRootById(requestDiscussionId);
             if (discussion.getProblem() == null
                     || !discussion.getProblem().getId().equals(problem.getId())) {
-                throw new RuntimeException("Invalid action. Could not find discussion inside the climbing problem.");
+                throw new NotFoundException("Invalid action. Could not find discussion inside the climbing problem.");
             }
         } else {
             List<DiscussionRoot> discussionRoots = discussionRootManager.findDiscussionRootByUserAndProblem(
@@ -287,7 +290,7 @@ public class ProblemDiscussionService {
                     .findAny()
                     .orElse(null);
             if (discussion == null) {
-                throw new RuntimeException("Invalid action. Could not find discussion inside the climbing problem.");
+                throw new NotFoundException("Invalid action. Could not find discussion inside the climbing problem.");
             }
         }
 
@@ -303,7 +306,7 @@ public class ProblemDiscussionService {
                     discussionContent.commentContent(), discussionContent.betaUrl());
         }
         if (!isExist){
-            throw new RuntimeException("Could not find discussion with the given information.");
+            throw new NotFoundException("Could not find discussion with the given information.");
         }
     }
 

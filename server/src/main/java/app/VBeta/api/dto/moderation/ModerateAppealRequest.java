@@ -1,5 +1,6 @@
 package app.VBeta.api.dto.moderation;
 
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.domain.model.appeal.AppealStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +14,7 @@ public record ModerateAppealRequest(
 ) {
     public ModerateAppealRequest {
         if (appealStatus == AppealStatus.OPEN) {
-            throw new IllegalArgumentException("Invalid appeal status");
+            throw new BadRequestException("Invalid appeal status");
         }
     }
 }

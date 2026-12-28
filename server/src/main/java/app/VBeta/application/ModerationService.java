@@ -1,5 +1,8 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.moderation.ModerationDTO;
 import app.VBeta.api.dto.moderation.ModerationPayload;
 import app.VBeta.api.dto.moderation.ModerationRequest;
@@ -88,7 +91,7 @@ public class ModerationService {
     public void createModerationForReportQueue(ModerationRequest moderationRequest, String firebaseUid) {
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null){
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         authorizationService.authorize(admin, ActionDefinition.MODERATE_REPORT);
         validateQueueDecision(moderationRequest.decision());
@@ -123,12 +126,12 @@ public class ModerationService {
     public ModerationPayload getModerationLog(String firebaseUid, Long moderationId){
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null){
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
 
         authorizationService.authorize(admin, ActionDefinition.VIEW_MODERATION_LOGS);
         ModerationAction decision = moderationManager.findById(moderationId)
-                .orElseThrow(() -> new RuntimeException("Moderation not found"));
+                .orElseThrow(() -> new NotFoundException("Moderation not found"));
         return createModerationPayload(List.of(decision));
     }
 
@@ -146,7 +149,7 @@ public class ModerationService {
     public ModerationPayload getLogbook(String firebaseUid, int offSetPlace){
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null){
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         authorizationService.authorize(admin, ActionDefinition.VIEW_MODERATION_LOGS);
         List<ModerationAction> decisions = moderationManager.findLogsByOffset(offSetPlace);
@@ -162,7 +165,7 @@ public class ModerationService {
     private void validateQueueDecision(ModerateActionType decision) {
         if (decision != ModerateActionType.REPORT_DISMISSED
                 && decision != ModerateActionType.CONTENT_REMOVED) {
-            throw new RuntimeException("Appeal decisions are not supported on this endpoint.");
+            throw new BadRequestException("Appeal decisions are not supported on this endpoint.");
         }
     }
 
@@ -205,7 +208,7 @@ public class ModerationService {
                 notificationService.sendReportModerationNotification(decision, report.getReporter(), report,
                         EventTypeName.REPORT_DISMISSED);
             }
-            default -> throw new RuntimeException("Appeal decisions are not supported on this endpoint.");
+            default -> throw new BadRequestException("Appeal decisions are not supported on this endpoint.");
         }
     }
 

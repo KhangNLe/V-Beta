@@ -3,6 +3,7 @@ package app.VBeta.controller;
 import app.VBeta.api.dto.account.AccountRequest;
 import app.VBeta.api.dto.account.AccountRoleChangeRequest;
 import app.VBeta.api.dto.account.UserAccountDTO;
+import app.VBeta.api.error.UnauthorizedException;
 import app.VBeta.application.AccountService;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.domain.model.actions.ActionDefinition;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -63,19 +63,16 @@ public class AccountController {
    *
    * @param body account request payload containing username and fallback email
    * @return normalized account response for the resolved account
-   * @throws ResponseStatusException with {@link HttpStatus#UNAUTHORIZED} when authentication is missing or invalid
+   * @throws UnauthorizedException when authentication is missing or invalid
    */
   @PostMapping("/session")
-  public ResponseEntity<?> session(@Valid @RequestBody AccountRequest body) {
+  public ResponseEntity<UserAccountDTO> session(@Valid @RequestBody AccountRequest body) {
     Authentication auth = SecurityContextHolder
       .getContext()
       .getAuthentication();
 
     if (auth == null || !auth.isAuthenticated()) {
-      throw new ResponseStatusException(
-        HttpStatus.UNAUTHORIZED,
-        "Missing or invalid authentication"
-      );
+      throw new UnauthorizedException("Missing or invalid authentication");
     }
 
     String verifiedUid = String.valueOf(auth.getPrincipal());
@@ -107,20 +104,14 @@ public class AccountController {
    * @return updated account response after role change
    */
   @PatchMapping("/{userId}/role")
-  public ResponseEntity<?> changeUserRole(
+  public ResponseEntity<UserAccountDTO> changeUserRole(
     @PathVariable Long userId,
     @Valid @RequestBody AccountRoleChangeRequest body
   ) {
-    try {
-      authorizationService.authorizeCurrentUser(ActionDefinition.CHANGE_ROLE);
-      UserAccountDTO response =  accountService.changeUserRole(userId, body.roleType());
+    authorizationService.authorizeCurrentUser(ActionDefinition.CHANGE_ROLE);
+    UserAccountDTO response =  accountService.changeUserRole(userId, body.roleType());
 
-      return new ResponseEntity<>(response, HttpStatus.OK);
-    } catch (RuntimeException e){
-      return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-    } catch (Exception e) {
-      return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+    return new ResponseEntity<>(response, HttpStatus.OK);
   }
 
   /**
@@ -131,16 +122,10 @@ public class AccountController {
    * @return list of all account responses
    */
   @GetMapping
-  public ResponseEntity<?> getAllAccounts() {
-    try {
-      authorizationService.authorizeCurrentUser(ActionDefinition.VIEW_ACCOUNTS);
-      List<UserAccountDTO> body = accountService.getAllAccounts();
+  public ResponseEntity<List<UserAccountDTO>> getAllAccounts() {
+    authorizationService.authorizeCurrentUser(ActionDefinition.VIEW_ACCOUNTS);
+    List<UserAccountDTO> body = accountService.getAllAccounts();
 
-      return new ResponseEntity<>(body, HttpStatus.OK);
-    } catch (RuntimeException e){
-      return new ResponseEntity<>(e.getMessage(),  HttpStatus.NOT_FOUND);
-    } catch (Exception e){
-      return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+    return new ResponseEntity<>(body, HttpStatus.OK);
   }
 }

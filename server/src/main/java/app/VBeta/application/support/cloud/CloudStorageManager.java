@@ -1,5 +1,6 @@
 package app.VBeta.application.support.cloud;
 
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageRequest;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageResponse;
 import app.VBeta.api.dto.image.ImageStorageRequest;
@@ -93,7 +94,7 @@ public class CloudStorageManager {
     private String resolveVideoContentType(String objectName, String requestedContentType){
         String fromName = videoContentTypeFromObjectName(objectName);
         if (fromName == null){
-            throw new IllegalStateException("Solution beta must be mp4, webm, or mov. Other types are not playable");
+            throw new BadRequestException("Solution beta must be mp4, webm, or mov. Other types are not playable");
         }
 
         if (requestedContentType != null && !requestedContentType.isBlank()) {
@@ -102,7 +103,7 @@ public class CloudStorageManager {
                 requested = "video/quicktime";
             }
             if (!requested.equals(fromName)) {
-                throw new IllegalArgumentException(
+                throw new BadRequestException(
                         "Solution beta content type must match mp4, webm, or mov."
                 );
             }
@@ -114,12 +115,12 @@ public class CloudStorageManager {
     private String resolveImageContentType(String objectName, String requestedContentType){
         String fromName = imageContentTypeFromObjectName(objectName);
         if (fromName == null) {
-            throw new IllegalArgumentException("Image content type must match jpeg, jpg, png, or webp");
+            throw new BadRequestException("Image content type must match jpeg, jpg, png, or webp");
         }
         if (requestedContentType != null && !requestedContentType.isBlank()) {
             String requested = requestedContentType.trim().toLowerCase(Locale.ROOT);
             if (!requested.equals(fromName)) {
-                throw new IllegalArgumentException(
+                throw new BadRequestException(
                         "Image content type must match jpeg, jpg, png, or webp"
                 );
             }
@@ -181,7 +182,7 @@ public class CloudStorageManager {
 
     private FileParts getFileBaseAndSuffix(String fileName){
         if (fileName == null || fileName.isEmpty()){
-            throw new IllegalArgumentException("fileName is null or empty");
+            throw new BadRequestException("fileName is null or empty");
         }
 
         String base = "", suffix = "";

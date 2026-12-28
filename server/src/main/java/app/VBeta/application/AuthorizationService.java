@@ -1,5 +1,7 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.ForbiddenException;
+import app.VBeta.api.error.UnauthorizedException;
 import app.VBeta.application.support.account.RoleBasedAuthenticationManager;
 import app.VBeta.application.support.account.UserAccountManager;
 import app.VBeta.domain.model.actions.ActionDefinition;
@@ -46,17 +48,17 @@ public class AuthorizationService {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Missing or invalid authentication token");
+            throw new UnauthorizedException("Missing or invalid authentication token");
         }
 
         Object principal = auth.getPrincipal();
         if (principal == null) {
-            throw new RuntimeException("Missing Firebase UID in authentication token");
+            throw new UnauthorizedException("Missing Firebase UID in authentication token");
         }
 
         String firebaseUid = String.valueOf(principal);
         if (firebaseUid.isBlank() || "anonymousUser".equals(firebaseUid)) {
-            throw new RuntimeException("Missing Firebase UID in authentication token");
+            throw new UnauthorizedException("Missing Firebase UID in authentication token");
         }
 
         return firebaseUid;
@@ -82,18 +84,18 @@ public class AuthorizationService {
         UserAccount user = userAccountManager.findUserAccountWithRole(firebaseUid);
 
         if (user == null) {
-            throw new RuntimeException("Authenticated user account does not exist");
+            throw new UnauthorizedException("Authenticated user account does not exist");
         }
 
         if (user.getGymRole() == null || user.getGymRole().getRoleType() == null) {
-            throw new RuntimeException("User does not have a valid role assigned");
+            throw new UnauthorizedException("User does not have a valid role assigned");
         }
 
         RoleType roleType = user.getGymRole().getRoleType();
         boolean allowed = roleBasedAuthenticationManager.isPermit(roleType, action);
 
         if (!allowed) {
-            throw new RuntimeException("Role " + roleType.name() + " is not allowed to perform action " + action.name()
+            throw new ForbiddenException("Role " + roleType.name() + " is not allowed to perform action " + action.name()
             );
         }
     }
@@ -114,7 +116,7 @@ public class AuthorizationService {
 
     public void authorize(UserAccount user,  ActionDefinition action) {
         if (!roleBasedAuthenticationManager.isPermit(user.getGymRole().getRoleType(), action)) {
-            throw new RuntimeException("Role " + user.getGymRole().getRoleType() + " is not allowed to perform action ");
+            throw new ForbiddenException("Role " + user.getGymRole().getRoleType() + " is not allowed to perform action ");
         }
     }
 }

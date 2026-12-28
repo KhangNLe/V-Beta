@@ -26,9 +26,8 @@ import java.util.stream.Collectors;
 /**
  * {@code GlobalExceptionHandler} maps API and Spring MVC failures onto the shared JSON error envelope.
  * <p>
- * Controllers that still catch exceptions locally keep their current status mapping until later
- * sprint phases. Failures that reach this advice, including bean validation and uncaught exceptions,
- * already return {@link ApiErrorResponse}.
+ * Controllers delegate failures here. Typed API exceptions, Spring validation, and uncaught
+ * exceptions return {@link ApiErrorResponse}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

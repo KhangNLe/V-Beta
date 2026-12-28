@@ -1,5 +1,6 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
 import app.VBeta.api.dto.problems.ClimbingProblemCreationRequest;
 import app.VBeta.api.dto.problems.ClimbingProblemDetailResponse;
@@ -150,7 +151,7 @@ public class ClimbingWallService {
     public void deleteWallSection(Long wallSectionId){
         WallSection wallSection = wallSectionManager.findWallSection(wallSectionId);
         if (wallSection == null){
-            throw new RuntimeException("Incorrect wall section ID or the wall section does not exist.");
+            throw new NotFoundException("Incorrect wall section ID or the wall section does not exist.");
         }
 
         List<ClimbingProblem> problems = climbingProblemManager.getAllProblemsFromWallSection(wallSection);
@@ -167,7 +168,7 @@ public class ClimbingWallService {
     public void resetWallSection(Long wallSectionId){
         WallSection wallSection = wallSectionManager.findWallSection(wallSectionId);
         if (wallSection == null){
-            throw new RuntimeException("Incorrect wall section ID or the wall section does not exist.");
+            throw new NotFoundException("Incorrect wall section ID or the wall section does not exist.");
         }
         List<ClimbingProblem> problems = climbingProblemManager.getAllActiveProblemFromWallSection(wallSection);
         climbingProblemManager.archiveActiveProblems(problems);
@@ -225,7 +226,7 @@ public class ClimbingWallService {
     private ClimbingProblem getActiveProblem(Long problemId){
         ClimbingProblem problem = climbingProblemManager.getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException("Problem does not exist or no longer active.");
+            throw new NotFoundException("Problem does not exist or no longer active.");
         }
         return problem;
     }
@@ -266,7 +267,7 @@ public class ClimbingWallService {
         if (existing == null
                 || existing.getWallSection() == null
                 || !wallSectionId.equals(existing.getWallSection().getId())) {
-            throw new RuntimeException("Problem does not belong to this wall section.");
+            throw new NotFoundException("Problem does not belong to this wall section.");
         }
         ClimbingProblem problem = climbingProblemManager.updateProblem(problemId, update);
         return getClimbingProblemResponse(problem);

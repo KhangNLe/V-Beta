@@ -1,5 +1,6 @@
 package app.VBeta.application.support.grade;
 
+import app.VBeta.api.error.UnauthorizedException;
 import app.VBeta.application.support.account.UserAccountManager;
 import app.VBeta.domain.model.climb.ClimbingGrade;
 import app.VBeta.domain.model.climb.ClimbingProblem;
@@ -90,7 +91,7 @@ public class UserPerceiveGradeManager {
     private ClimbingGrade getClimbingGrade(GradeDefinition gradeDefinition){
         Optional<ClimbingGrade> grade = climbingGradeRepository.findByGradeDefinition(gradeDefinition);
         return grade.orElseThrow(() ->
-                new RuntimeException(String.format("The climbing grade %s is not on database. Please contact developers for help.",
+                new IllegalStateException(String.format("The climbing grade %s is not on database. Please contact developers for help.",
                                 gradeDefinition.name())
                 )
         );
@@ -148,7 +149,7 @@ public class UserPerceiveGradeManager {
     private UserAccount getUserAccount(String firebaseUid){
         UserAccount userAccount = userAccountManager.findUserAccount(firebaseUid);
         if (userAccount == null){
-            throw new RuntimeException("Unknown authorization for user account. Please re-login and try again.");
+            throw new UnauthorizedException("Unknown authorization for user account. Please re-login and try again.");
         }
         return userAccount;
     }

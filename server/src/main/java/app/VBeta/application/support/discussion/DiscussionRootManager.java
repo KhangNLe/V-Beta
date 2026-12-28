@@ -1,5 +1,7 @@
 package app.VBeta.application.support.discussion;
 
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
 import app.VBeta.application.support.discussion.beta.SolutionBetaManager;
 import app.VBeta.application.support.discussion.comment.DiscussionCommentManager;
@@ -127,7 +129,7 @@ public class DiscussionRootManager {
      */
     public DiscussionRoot findDiscussionRootById(Long discussionRootId){
         return discussionRootRepository.findById(discussionRootId)
-                .orElseThrow(() -> new RuntimeException(String.format("Discussion root with id %d is not found.",
+                .orElseThrow(() -> new NotFoundException(String.format("Discussion root with id %d is not found.",
                         discussionRootId)));
     }
 
@@ -193,7 +195,7 @@ public class DiscussionRootManager {
 
     public boolean validateDiscussionCommentContent(DiscussionRoot discussionRoot, String commentContent){
         if (discussionRoot.getDiscussionType().equals(DiscussionType.BETA)){
-            throw new RuntimeException("Mismatching discussion information");
+            throw new BadRequestException("Mismatching discussion information");
         }
         DiscussionComment comment = discussionCommentManager.getDiscussionComment(discussionRoot);
         return comment.getCommentInfo().equals(commentContent);
@@ -201,7 +203,7 @@ public class DiscussionRootManager {
 
     public boolean validateDiscussionBetaContent(DiscussionRoot discussionRoot, String betaUrl){
         if (discussionRoot.getDiscussionType().equals(DiscussionType.COMMENT)){
-            throw new RuntimeException("Mismatching discussion information");
+            throw new BadRequestException("Mismatching discussion information");
         }
         SolutionBeta beta = solutionBetaManager.getSolutionBetaFromDiscussionRoot(discussionRoot);
         return beta.getVideoURL().equals(betaUrl);
@@ -217,7 +219,7 @@ public class DiscussionRootManager {
      */
     public boolean validateDiscussionMixedContent(DiscussionRoot root, String commentContent, String videoUrl){
         if (!root.getDiscussionType().equals(DiscussionType.MIXED)){
-            throw new RuntimeException("Mismatching discussion information");
+            throw new BadRequestException("Mismatching discussion information");
         }
         return validateDiscussionCommentContent(root, commentContent) && validateDiscussionBetaContent(root, videoUrl);
     }
@@ -244,7 +246,7 @@ public class DiscussionRootManager {
                 videoURL = beta.getVideoURL();
                 break;
             default:
-                throw new IllegalArgumentException("Invalid discussion type");
+                throw new BadRequestException("Invalid discussion type");
         }
         return new UserDiscussionData(
                 discussionRoot.getDiscussionId(),
