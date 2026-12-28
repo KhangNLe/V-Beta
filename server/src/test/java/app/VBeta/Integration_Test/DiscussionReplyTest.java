@@ -1,5 +1,7 @@
 package app.VBeta.Integration_Test;
 
+import app.VBeta.api.error.BadRequestException;
+import app.VBeta.api.error.ConflictException;
 import app.VBeta.api.dto.discussions.DiscussionContentReplyRequest;
 import app.VBeta.api.dto.discussions.DiscussionContentRequest;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
@@ -337,7 +339,7 @@ public class DiscussionReplyTest {
                 null,
                 null
         );
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
     }
 
     @Test
@@ -363,7 +365,7 @@ public class DiscussionReplyTest {
                 null
         );
 
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
     }
 
     @Test
@@ -398,8 +400,8 @@ public class DiscussionReplyTest {
                 "http://fakevid.mp5"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID, request2));
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID, request2));
     }
 
     @Test
@@ -479,7 +481,7 @@ public class DiscussionReplyTest {
         assertEquals(user2.getId(), response.userId());
         assertEquals(user2.getUsername(), response.username());
         assertEquals(root.getDiscussionId(), response.parentDiscussionId());
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
+        assertThrows(ConflictException.class, () -> discussionReplyService.storeUserReply(USER2ID, request));
     }
 
     @Test
@@ -766,7 +768,7 @@ public class DiscussionReplyTest {
         DiscussionRoot root = createNewDiscussion(problemA, user, new DiscussionContentRequest(
                 problemA.getId(), "On problem A", null, null));
 
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID,
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID,
                 new DiscussionContentReplyRequest(
                         root.getDiscussionId(), problemB.getId(), user.getId(),
                         "Wrong problem", null, null)));
@@ -786,7 +788,7 @@ public class DiscussionReplyTest {
                 null, "dup-beta.mp4", "http://dup-beta.com");
 
         assertNotNull(discussionReplyService.storeUserReply(USER2ID, request));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> discussionReplyService.storeUserReply(USER2ID, request));
     }
 
@@ -804,7 +806,7 @@ public class DiscussionReplyTest {
                 "Same mixed text", "dup-mixed.mp4", "http://dup-mixed.com");
 
         assertNotNull(discussionReplyService.storeUserReply(USER2ID, request));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> discussionReplyService.storeUserReply(USER2ID, request));
     }
 
@@ -861,11 +863,11 @@ public class DiscussionReplyTest {
         DiscussionRoot root = createNewDiscussion(problem, user, new DiscussionContentRequest(
                 problem.getId(), "Parent", null, null));
 
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID,
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID,
                 new DiscussionContentReplyRequest(
                         root.getDiscussionId(), problem.getId(), user.getId(),
                         null, "only-file.mp4", null)));
-        assertThrows(IllegalArgumentException.class, () -> discussionReplyService.storeUserReply(USER2ID,
+        assertThrows(BadRequestException.class, () -> discussionReplyService.storeUserReply(USER2ID,
                 new DiscussionContentReplyRequest(
                         root.getDiscussionId(), problem.getId(), user.getId(),
                         null, null, "http://only-url.com")));

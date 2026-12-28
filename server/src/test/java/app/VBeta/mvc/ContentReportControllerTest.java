@@ -79,7 +79,7 @@ public class ContentReportControllerTest {
     void duplicateOpenReport_returnsConflict() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
 
-        org.mockito.Mockito.doThrow(new RuntimeException("Report already exists"))
+        org.mockito.Mockito.doThrow(new app.VBeta.api.error.ConflictException("Report already exists"))
                 .when(reportService)
                 .createNewReport(
                         org.mockito.ArgumentMatchers.any(ReportRequest.class),
@@ -96,14 +96,16 @@ public class ContentReportControllerTest {
         mockMvc.perform(post("/api/report/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isConflict())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("CONFLICT"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Report already exists"));
     }
 
     @Test
     @DisplayName("Test for guest/unauthenticated user reporting. Expected 401")
     void returns401_whenNoAuthentication() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         ReportRequest request = new ReportRequest(
                 ReportTargetType.DISCUSSION,
@@ -115,7 +117,8 @@ public class ContentReportControllerTest {
         mockMvc.perform(post("/api/report/create")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(reportService);
     }
@@ -142,7 +145,7 @@ public class ContentReportControllerTest {
     @DisplayName("Test for reporting a missing discussion. Expected 404")
     void returns404_whenDiscussionDoesNotExist() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
-        doThrow(new RuntimeException("Discussion not found"))
+        doThrow(new app.VBeta.api.error.NotFoundException("Discussion not found"))
                 .when(reportService)
                 .createNewReport(
                         org.mockito.ArgumentMatchers.any(ReportRequest.class),
@@ -195,28 +198,31 @@ public class ContentReportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/report/reports maps missing auth to 404")
-    void return404_whenGetReportQueueUnauthenticated() throws Exception {
+    @DisplayName("GET /api/report/reports maps missing auth to 401")
+    void return401_whenGetReportQueueUnauthenticated() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/report/reports"))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("Missing or invalid authentication token"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Missing or invalid authentication token"));
 
         verifyNoInteractions(reportService);
     }
 
     @Test
-    @DisplayName("GET /api/report/reports maps unauthorized role to 404")
-    void return404_whenGetReportQueueUnauthorized() throws Exception {
+    @DisplayName("GET /api/report/reports maps unauthorized role to 403")
+    void return403_whenGetReportQueueUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(reportService.getReportQueue("testFirebaseUid"))
-                .thenThrow(new RuntimeException("Role CLIMBER is not allowed to perform action "));
+                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action "));
 
         mockMvc.perform(get("/api/report/reports"))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("Role CLIMBER is not allowed to perform action "));
+                .andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action "));
 
         verify(reportService, times(1)).getReportQueue("testFirebaseUid");
         verify(reportService, never()).getReport(anyString(), anyLong());
@@ -227,26 +233,28 @@ public class ContentReportControllerTest {
     void return404_whenGetReportByIdNotFound() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
         when(reportService.getReport("testFirebaseUid3", 999L))
-                .thenThrow(new RuntimeException("Report not found"));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Report not found"));
 
         mockMvc.perform(get("/api/report/reports").param("reportId", "999"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Report not found"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Report not found"));
 
         verify(reportService, times(1)).getReport("testFirebaseUid3", 999L);
         verify(reportService, never()).getReportQueue(anyString());
     }
 
     @Test
-    @DisplayName("GET /api/report/reports?reportId= maps unauthorized role to 404")
-    void return404_whenGetReportByIdUnauthorized() throws Exception {
+    @DisplayName("GET /api/report/reports?reportId= maps unauthorized role to 403")
+    void return403_whenGetReportByIdUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(reportService.getReport("testFirebaseUid", 1L))
-                .thenThrow(new RuntimeException("Role CLIMBER is not allowed to perform action "));
+                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action "));
 
         mockMvc.perform(get("/api/report/reports").param("reportId", "1"))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("Role CLIMBER is not allowed to perform action "));
+                .andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action "));
 
         verify(reportService, times(1)).getReport("testFirebaseUid", 1L);
         verify(reportService, never()).getReportQueue(anyString());

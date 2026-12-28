@@ -369,11 +369,13 @@ public class ClimbingProblemFilteringTest {
     }
 
     @Test
-    @DisplayName("GET /search returns 404 when lower grade is higher than upper grade")
+    @DisplayName("GET /search returns 400 when lower grade is higher than upper grade")
     void controllerReturnsBadRequestForInvalidRange() throws Exception {
         mockMvc.perform(get(URI.create(searchRangePath(1L, GradeDefinition.V10, GradeDefinition.V2)))
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("The lower grade range cannot be higher than the upper grade."));
     }
 
     @Test

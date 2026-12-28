@@ -104,16 +104,17 @@ public class ProblemDiscussionControllerTest {
     }
 
     @Test
-    @DisplayName("POST add-comments maps auth failure to 404")
-    void returns404_whenNoAuthentication() throws Exception {
+    @DisplayName("POST add-comments maps auth failure to 401")
+    void returns401_whenNoAuthentication() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         DiscussionCommentRequest req = new DiscussionCommentRequest(2L, "Nice");
         mockMvc.perform(post("/api/discussion/add-comments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
@@ -162,16 +163,17 @@ public class ProblemDiscussionControllerTest {
     }
 
     @Test
-    @DisplayName("POST suggest-grade maps authorization failure to 404")
-    void returns404_whenSuggestGradeUnauthorized() throws Exception {
+    @DisplayName("POST suggest-grade maps authorization failure to 403")
+    void returns403_whenSuggestGradeUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action GRADE_PROBLEM"))
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action GRADE_PROBLEM"))
                 .when(authorizationService).authorize("testFirebaseUid", ActionDefinition.GRADE_PROBLEM);
 
         mockMvc.perform(post("/api/discussion/problems/22/suggest-grade")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new PerceiveGradeRequest(GradeDefinition.V6))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         verify(problemDiscussionService, never())
                 .addClimbingProblemPerceiveGrade(any(), any(), any());
@@ -245,11 +247,11 @@ public class ProblemDiscussionControllerTest {
     }
 
     @Test
-    @DisplayName("DELETE comment maps service failure to 404")
-    void returns404_whenDeleteCommentFails() throws Exception {
+    @DisplayName("DELETE comment maps ownership failure to 403")
+    void returns403_whenDeleteCommentFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         doNothing().when(authorizationService).authorize("testFirebaseUid", ActionDefinition.DELETE_COMMENT);
-        doThrow(new RuntimeException("Invalid Action. Cannot remove object from different author"))
+        doThrow(new app.VBeta.api.error.ForbiddenException("Invalid Action. Cannot remove object from different author"))
                 .when(problemDiscussionService)
                 .deleteUserComment(eq("testFirebaseUid"), any(CommentDeletionRequest.class));
 
@@ -259,7 +261,8 @@ public class ProblemDiscussionControllerTest {
         mockMvc.perform(delete("/api/discussion/comment/delete")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
@@ -314,7 +317,7 @@ public class ProblemDiscussionControllerTest {
     void returns404_whenSavingDiscussionContentFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(problemDiscussionService.saveUserDiscussionContent(eq("testFirebaseUid"), any(DiscussionContentRequest.class)))
-                .thenThrow(new RuntimeException("The problem with ID 22 does not exist or no longer active."));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("The problem with ID 22 does not exist or no longer active."));
 
         DiscussionContentRequest request = new DiscussionContentRequest(
                 22L,
@@ -368,7 +371,7 @@ public class ProblemDiscussionControllerTest {
     @DisplayName("DELETE discussion-content maps service failure to 404")
     void returns404_whenDeletingDiscussionContentFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
-        doThrow(new RuntimeException("Could not find discussion with the given information."))
+        doThrow(new app.VBeta.api.error.NotFoundException("Could not find discussion with the given information."))
                 .when(problemDiscussionService)
                 .deleteUserDiscussionContent(eq("testFirebaseUid"), any(DiscussionContentDeletionRequest.class));
 
@@ -494,7 +497,7 @@ public class ProblemDiscussionControllerTest {
     void returns404_whenSavingReplyFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(discussionReplyService.storeUserReply(eq("testFirebaseUid"), any(DiscussionContentReplyRequest.class)))
-                .thenThrow(new RuntimeException("Discussion not found from provided ID."));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Discussion not found from provided ID."));
 
         DiscussionContentReplyRequest request = new DiscussionContentReplyRequest(
                 999L, 22L, 1L, "Nice reply", null, null);
@@ -506,10 +509,10 @@ public class ProblemDiscussionControllerTest {
     }
 
     @Test
-    @DisplayName("POST discussion/reply maps auth failure to 404")
-    void returns404_whenReplyUnauthenticated() throws Exception {
+    @DisplayName("POST discussion/reply maps auth failure to 401")
+    void returns401_whenReplyUnauthenticated() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         DiscussionContentReplyRequest request = new DiscussionContentReplyRequest(
                 503L, 22L, 1L, "Nice reply", null, null);
@@ -517,7 +520,8 @@ public class ProblemDiscussionControllerTest {
         mockMvc.perform(post("/api/discussion/discussion/reply")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         verify(discussionReplyService, never()).storeUserReply(any(), any());
     }
 }

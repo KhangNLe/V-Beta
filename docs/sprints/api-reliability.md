@@ -6,7 +6,7 @@ Sprint 8 standardizes API failure handling. The backend will produce one JSON er
 
 This document is the **source of truth** for the Sprint 8 error contract and implementation plan. Rules marked **MUST** are normative.
 
-**Status:** In progress. Phase 1 server foundation is in place. Controllers still catch locally; throw-site migration and client parsing come in later phases.  
+**Status:** In progress. Phase 3 controller and security-path alignment is in place. Frontend parsing and remaining docs/tests come in later phases.  
 **Roadmap:** [`docs/implementation-roadmap.md`](../implementation-roadmap.md)  
 **Current error behavior:** [`docs/api/error-handling.md`](../api/error-handling.md)  
 **Known limitation:** [`docs/known-issues-and-limitations.md`](../known-issues-and-limitations.md) (item 3)
@@ -40,21 +40,21 @@ Estimated duration: 2 weeks
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Migrate `AuthorizationService` to unauthorized / forbidden exceptions | Backend | Planned |
-| Migrate conflict cases (duplicate report, appeal, reply, beta, already-deleted discussion) | Backend | Planned |
-| Migrate validation cases (grade range, image MIME/size, reply rules, appeal status) | Backend | Planned |
-| Migrate not-found cases (wall, problem, discussion, report, appeal, moderation, notification, account) | Backend | Planned |
-| Keep infrastructure failures on 500 unless the failure is a client mistake | Backend | Planned |
+| Migrate `AuthorizationService` to unauthorized / forbidden exceptions | Backend | Done |
+| Migrate conflict cases (duplicate report, appeal, reply, beta, already-deleted discussion) | Backend | Done |
+| Migrate validation cases (grade range, image MIME/size, reply rules, appeal status) | Backend | Done |
+| Migrate not-found cases (wall, problem, discussion, report, appeal, moderation, notification, account) | Backend | Done |
+| Keep infrastructure failures on 500 unless the failure is a client mistake | Backend | Done |
 
 ### Phase 3 — Controllers and security paths
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Remove per-controller try/catch after throw sites are typed | Backend | Planned |
-| Convert logbook `offSetPlace <= 0` empty 400 into a validation envelope | Backend | Planned |
-| Align `FirebaseAuthFilter` invalid-token responses to the shared envelope | Backend | Planned |
-| Align Spring Security unauthenticated responses through an `AuthenticationEntryPoint` | Backend | Planned |
-| Keep CORS headers on error responses | Backend | Planned |
+| Remove per-controller try/catch after throw sites are typed | Backend | Done |
+| Convert logbook `offSetPlace <= 0` empty 400 into a validation envelope | Backend | Done |
+| Align `FirebaseAuthFilter` invalid-token responses to the shared envelope | Backend | Done |
+| Align Spring Security unauthenticated responses through an `AuthenticationEntryPoint` | Backend | Done |
+| Keep CORS headers on error responses | Backend | Done |
 
 ### Phase 4 — Frontend parser alignment
 

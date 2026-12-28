@@ -88,9 +88,11 @@ public class ProblemDiscoveryControllerTest {
     @DisplayName("GET /api/search/{id} maps missing wall to 404")
     void returns404_whenWallSectionIsMissing() throws Exception {
         when(problemFilteringService.findProblemsByRange(999L, GradeDefinition.V0, GradeDefinition.V5))
-                .thenThrow(new RuntimeException("Unable to find the wall section"));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Unable to find the wall section"));
 
         mockMvc.perform(get("/api/search/999").param("min", "V0").param("max", "V5"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Unable to find the wall section"));
     }
 }

@@ -1,5 +1,6 @@
 package app.VBeta.Integration_Test;
 
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageResponse;
 import app.VBeta.api.dto.image.ImageStorageRequest;
 import app.VBeta.api.dto.image.ImageTargetType;
@@ -345,7 +346,7 @@ public class ImageServiceTest {
     @Test
     @DisplayName("saveImage rejects oversized GCS object and does not persist metadata")
     void saveImage_rejectsOversizedObject() {
-        doThrow(new IllegalArgumentException("Uploaded image exceeds 8 MB limit"))
+        doThrow(new BadRequestException("Uploaded image exceeds 8 MB limit"))
                 .when(gcpFileStorageAdapter)
                 .assertImageObjectWithinSizeLimit(PROBLEM_OBJECT_KEY);
 
@@ -358,7 +359,7 @@ public class ImageServiceTest {
                 ACTIVE_PROBLEM_ID
         );
 
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+        BadRequestException error = assertThrows(BadRequestException.class,
                 () -> imageService.saveImage(SETTER_UID, request));
         assertEquals("Uploaded image exceeds 8 MB limit", error.getMessage());
 
@@ -370,7 +371,7 @@ public class ImageServiceTest {
     @Test
     @DisplayName("saveImage rejects empty object key during size verification")
     void saveImage_rejectsBlankObjectKey() {
-        doThrow(new IllegalArgumentException("Object file name cannot be null or empty"))
+        doThrow(new BadRequestException("Object file name cannot be null or empty"))
                 .when(gcpFileStorageAdapter)
                 .assertImageObjectWithinSizeLimit("");
 
@@ -383,7 +384,7 @@ public class ImageServiceTest {
                 null
         );
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> imageService.saveImage(ADMIN_UID, request));
         verify(gcpFileStorageAdapter, never()).deleteFile(anyString(), anyString());
     }
