@@ -1,6 +1,5 @@
 package app.VBeta.mvc;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -24,7 +23,6 @@ import app.VBeta.application.AuthorizationService;
 import app.VBeta.controller.AccountController;
 import app.VBeta.domain.model.actions.ActionDefinition;
 import app.VBeta.domain.model.actions.RoleType;
-import jakarta.servlet.ServletException;
 import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -89,17 +87,15 @@ class AccountControllerTest {
         when(accountService.loginAccount(anyString(), anyString(), anyString()))
                 .thenThrow(new IllegalStateException("Test exception here"));
 
-        Exception ex = assertThrows(
-                Exception.class,
-                () -> mockMvc.perform(
+        mockMvc.perform(
                         post("/api/accounts/session")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(req))));
-
-        assertInstanceOf(ServletException.class, ex);
-        assertNotNull(ex.getCause());
-        assertInstanceOf(IllegalStateException.class, ex.getCause());
-        assertEquals("Test exception here", ex.getCause().getMessage());
+                                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.path").value("/api/accounts/session"));
     }
 
     @Test
