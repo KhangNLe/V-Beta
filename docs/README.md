@@ -42,6 +42,7 @@ This directory contains setup guides, architecture notes, feature documentation,
 - [`features/wall-and-problems.md`](./features/wall-and-problems.md)
 - [`features/wall-problem-images.md`](./features/wall-problem-images.md) (Sprint 6 — complete)
 - [`sprints/wall-problem-images.md`](./sprints/wall-problem-images.md) (Sprint 6 contract)
+- [`sprints/api-reliability.md`](./sprints/api-reliability.md) (Sprint 8 plan)
 - [`features/moderation.md`](./features/moderation.md)
 - [`features/account-page.md`](./features/account-page.md)
 - [`features/future-features.md`](./features/future-features.md)
