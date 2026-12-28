@@ -6,7 +6,7 @@ Sprint 8 standardizes API failure handling. The backend will produce one JSON er
 
 This document is the **source of truth** for the Sprint 8 error contract and implementation plan. Rules marked **MUST** are normative.
 
-**Status:** Planned. Implementation has not started.  
+**Status:** In progress. Phase 1 server foundation is in place. Controllers still catch locally; throw-site migration and client parsing come in later phases.  
 **Roadmap:** [`docs/implementation-roadmap.md`](../implementation-roadmap.md)  
 **Current error behavior:** [`docs/api/error-handling.md`](../api/error-handling.md)  
 **Known limitation:** [`docs/known-issues-and-limitations.md`](../known-issues-and-limitations.md) (item 3)
@@ -21,20 +21,20 @@ Estimated duration: 2 weeks
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Document error contract and status mapping (this file) | Docs | Planned |
-| Agree JSON fields: `code`, `message`, `status`, `path`, `timestamp` | Backend + Frontend | Planned |
-| Agree typed exception taxonomy and HTTP status corrections | Backend | Planned |
-| Agree shared frontend parser behavior | Frontend | Planned |
+| Document error contract and status mapping (this file) | Docs | Done |
+| Agree JSON fields: `code`, `message`, `status`, `path`, `timestamp` | Backend + Frontend | Done |
+| Agree typed exception taxonomy and HTTP status corrections | Backend | Done |
+| Agree shared frontend parser behavior | Frontend | Done |
 
 ### Phase 1 — Server foundation
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Add `ApiErrorResponse` DTO and `ApiErrorCode` constants | Backend | Planned |
-| Add typed API exceptions | Backend | Planned |
-| Add `@RestControllerAdvice` global handler | Backend | Planned |
-| Map Spring validation, type-mismatch, missing-param, unreadable-body, and `ResponseStatusException` failures | Backend | Planned |
-| Add handler tests for envelope fields, content type, and generic 500 message | Backend | Planned |
+| Add `ApiErrorResponse` DTO and `ApiErrorCode` constants | Backend | Done |
+| Add typed API exceptions | Backend | Done |
+| Add `@RestControllerAdvice` global handler | Backend | Done |
+| Map Spring validation, type-mismatch, missing-param, unreadable-body, and `ResponseStatusException` failures | Backend | Done |
+| Add handler tests for envelope fields, content type, and generic 500 message | Backend | Done (`GlobalExceptionHandlerTest`) |
 
 ### Phase 2 — Throw-site migration
 
