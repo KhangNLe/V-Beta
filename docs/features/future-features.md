@@ -132,10 +132,8 @@ This document tracks ideas that are not fully implemented in the current release
 - **Effort:** Small
 - **Area:** API Reliability / Developer Experience
 - **Target sprint:** Sprint 8
-- **Status:** Backend done. Controllers, services, and the security chain return one JSON envelope (`code`, `message`, `status`, `path`, `timestamp`).
-- **Current Gap:** Frontend API modules still read error bodies as text.
-- **Remaining Work:** Add the shared frontend parser (Sprint 8 Phase 4).
-- **Dependencies:** The frontend parser must ship in the same release as the backend change.
+- **Status:** Done. Controllers, services, and the security chain return one JSON envelope (`code`, `message`, `status`, `path`, `timestamp`). Frontend API modules parse that envelope through `v-beta/src/api/apiError.js`.
+- **Remaining Work:** None. Manual cases API-02 through API-08 passed against the local API on 2026-12-29.
 
 ### 15) DB-Enforced XOR Integrity for `discussion_root` Children
 

@@ -162,6 +162,8 @@ Discussion delete behavior (comment, beta, and mixed `DELETE` endpoints):
     - `method` (usually `PUT`)
     - `uploadObjectName`
     - `publicURL`
+  - Errors:
+    - `404` when the problem is inactive or unknown (`Cannot upload solution video for inactive or unknown climbing problem.`)
 
 - `POST /api/discussion/solution-beta/save`
   - Purpose: persist uploaded beta metadata for a video-only post (`DiscussionType.BETA`).
@@ -583,7 +585,7 @@ There is no mark-all-read endpoint in this slice.
   - Response: `200` with empty body.
   - Product note: `/appeal-queue` detail sends this body (required comments + Approve/Deny).
   - Errors:
-    - `400` when `appealId` / `appealStatus` / `adminReason` fail bean validation, or `appealStatus` is `OPEN` (`Malformed request body`)
+    - `400` when `appealId` / `appealStatus` / `adminReason` fail bean validation, or `appealStatus` is `OPEN` (`Invalid update appeal status: OPEN`)
     - `401` when unauthenticated, the Firebase token is invalid, or no account matches the UID
     - `403` when the caller lacks `MODERATE_APPEAL`
     - `404` when the appeal is missing / already decided / filed by the acting admin (`Appeal not found`)

@@ -124,6 +124,8 @@ Comment, beta, and mixed `DELETE` endpoints:
 
 Saving a beta video URL that was already submitted returns `409`.
 
+`GET /api/discussion/solution-beta/upload-url` returns `404` when the problem is inactive or unknown (`Cannot upload solution video for inactive or unknown climbing problem.`).
+
 ### Images
 
 - `400` — unsupported file type, uploaded object missing or empty, or image over 8 MB
@@ -196,7 +198,7 @@ Saving a beta video URL that was already submitted returns `409`.
 
 `PATCH /api/moderate/appeal`:
 
-- `400` — missing `appealId` / `appealStatus`, blank `adminReason`, or `appealStatus` is `OPEN`. The `OPEN` case is rejected while the body is parsed, so its message is `Malformed request body`
+- `400` — missing `appealId` / `appealStatus`, blank `adminReason`, or `appealStatus` is `OPEN` (`Invalid update appeal status: OPEN`)
 - `401` — no account matches the Firebase UID
 - `403` — caller lacks `MODERATE_APPEAL`
 - `404` — appeal is unknown, already decided, or filed by the acting admin (`Appeal not found`)
@@ -215,12 +217,9 @@ An already-read notification and an empty inbox page both return `200`.
 
 The duplicate-reply check only compares the caller's posts that are still active. A user who deleted their own comment or beta on a problem can keep replying there, and a deleted reply does not block posting the same reply again.
 
-## Known Gaps
-
-- **Inactive problem on beta upload URL returns 500.** `GET /api/discussion/solution-beta/upload-url` throws `IllegalStateException` when the problem is inactive or unknown.
-- **The frontend does not parse the envelope yet.** Modules in `v-beta/src/api/` still read the body as text, so raw JSON can appear in messages until Sprint 8 Phase 4 ships. The backend and frontend changes must be released together.
-
 ## Client Handling Guidance
+
+`v-beta/src/api/apiError.js` reads a failed backend response and returns the envelope `message`. If that field is missing, it falls back to a legacy `{"error":"..."}` body, then plain text, then the caller default when the body is empty. Displayed text is capped at 200 characters. GCS direct `PUT` failures stay upload-status errors.
 
 Branch on `status` or `code`, and display `message`.
 

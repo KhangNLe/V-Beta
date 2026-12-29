@@ -421,6 +421,14 @@ For API-02 through API-06, every error body must be JSON with `code`, `message`,
 - Expected:
   - all return `400` with `code: "VALIDATION_ERROR"`
 
+## API Reliability Execution
+
+Local run on 2026-12-29 against `http://localhost:8080`:
+
+- API-02 through API-08 passed.
+- Each error body was JSON with `code`, `message`, `status`, `path`, and `timestamp`.
+- API-08 posted a comment and a beta as user B, deleted both, then replied to user A with `201`.
+
 ## Execution Notes
 
 - Record tester, date, and pass/fail for each case.

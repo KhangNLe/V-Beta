@@ -6,7 +6,7 @@ Sprint 8 standardizes API failure handling. The backend will produce one JSON er
 
 This document is the **source of truth** for the Sprint 8 error contract and implementation plan. Rules marked **MUST** are normative.
 
-**Status:** In progress. The backend work (Phases 1–3) and its docs are done. Phase 4 (frontend parsing) is next and must ship in the same release as the backend.  
+**Status:** Done. The backend envelope, frontend parser, automated tests, docs, and manual cases API-02 through API-08 are complete. Backend and frontend must ship together.  
 **Roadmap:** [`docs/implementation-roadmap.md`](../implementation-roadmap.md)  
 **Current error behavior:** [`docs/api/error-handling.md`](../api/error-handling.md)  
 **Known limitation:** [`docs/known-issues-and-limitations.md`](../known-issues-and-limitations.md) (item 3)
@@ -60,21 +60,21 @@ Estimated duration: 2 weeks
 
 | Task | Owner | Status |
 |------|-------|--------|
-| Add shared API error parser | Frontend | Planned |
-| Replace local `readErrorDetail` / `response.text()` parsing in every `src/api/*` module | Frontend | Planned |
-| Keep thrown `Error.message` as the human-readable backend `message` | Frontend | Planned |
-| Leave GCS direct PUT failures as upload-status errors | Frontend | Planned |
+| Add shared API error parser | Frontend | Done (`src/api/apiError.js`) |
+| Replace local `readErrorDetail` / `response.text()` parsing in every `src/api/*` module | Frontend | Done |
+| Keep thrown `Error.message` as the human-readable backend `message` | Frontend | Done |
+| Leave GCS direct PUT failures as upload-status errors | Frontend | Done |
 
 ### Phase 5 — Quality and release
 
 | Task | Owner | Status |
 |------|-------|--------|
 | Update MVC and integration tests for JSON errors and corrected statuses | Backend | Done |
-| Add parser unit tests and update API module tests | Frontend | Planned |
+| Add parser unit tests and update API module tests | Frontend | Done (`apiError.test.js`, reports/appeals/moderation/notifications tests) |
 | Update API, architecture, testing, and known-issues docs for the backend changes | Docs | Done |
-| Update frontend architecture and known-issues docs after Phase 4 | Docs | Planned |
+| Update frontend architecture and known-issues docs after Phase 4 | Docs | Done |
 | Add/adjust manual cases API-02 through API-08 | QA/Docs | Done |
-| Run manual cases API-02 through API-08 | QA | Planned |
+| Run manual cases API-02 through API-08 | QA | Done (local API, 2026-12-29) |
 
 ### Sprint 8 acceptance criteria
 
@@ -86,10 +86,10 @@ Estimated duration: 2 weeks
 - [x] Unauthenticated calls return 401; authenticated but unauthorized calls return 403
 - [x] Missing resources return 404; duplicate report/appeal/reply return 409
 - [x] 500 responses use a generic client message and do not leak internals
-- [ ] Frontend API modules parse the envelope through one shared helper
-- [ ] Success payloads and happy-path status codes are unchanged
-- [ ] Backend and frontend automated tests cover the new error contract
-- [ ] API, architecture, testing, and known-issues docs match the shipped behavior
+- [x] Frontend API modules parse the envelope through one shared helper
+- [x] Success payloads and happy-path status codes are unchanged
+- [x] Backend and frontend automated tests cover the new error contract
+- [x] API, architecture, testing, and known-issues docs match the shipped behavior
 
 ### Explicitly out of scope
 
@@ -104,12 +104,11 @@ Estimated duration: 2 weeks
 
 **Backend:** services throw typed exceptions, `GlobalExceptionHandler` maps them, and the security chain writes the same envelope through `ApiErrorResponseWriter`. See [`docs/api/error-handling.md`](../api/error-handling.md).
 
-**Frontend:** `v-beta/src/api/*` modules still read error bodies as text, so raw JSON can appear in messages until Phase 4 ships.
+**Frontend:** `v-beta/src/api/apiError.js` parses the envelope. Backend `src/api/*` modules and `src/lib/accountSession.js` use that helper. GCS direct `PUT` failures stay upload-status errors.
 
 **Open backend follow-ups:**
 
 - `GET /api/account` and `DELETE /api/account/deletion` return 404 when the signed-in caller has no account row, while other endpoints return 401
-- `GET /api/discussion/solution-beta/upload-url` returns 500 for an inactive or unknown problem
 
 ## Before Sprint 8
 

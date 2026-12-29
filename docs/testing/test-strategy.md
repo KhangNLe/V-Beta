@@ -43,6 +43,7 @@ cd server
   - async flow validation for loading/error/empty/success states
   - role/ownership gating tests for guest/climber/setter/admin experiences
   - mutation and failure-path tests for account role changes, wall actions, comments, beta upload, image upload, reports, notifications, and appeals
+  - API error parser tests in `src/api/apiError.test.js` for the JSON envelope, legacy `{error}`, plain text, empty body, and invalid JSON. `reports.test.js`, `appeals.test.js`, `moderation.test.js`, and `notifications.test.js` mock the JSON envelope.
   - pending-state and UI disablement checks for long-running actions (`Adding...`, `Deleting...`, `Submitting...`, `Uploading...`)
 
 Run command:

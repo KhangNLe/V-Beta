@@ -11,7 +11,7 @@ This roadmap tracks only active and upcoming work. Completed foundation delivery
 
 ## Current Sprint
 
-Sprint 8 (API Reliability) is in progress. The backend error envelope and status corrections are done; frontend parsing is next. See [`docs/sprints/api-reliability.md`](./sprints/api-reliability.md).
+Sprint 8 (API Reliability) is complete. Next is Sprint 9 (Discussion Scalability). See [`docs/sprints/api-reliability.md`](./sprints/api-reliability.md).
 
 ## Upcoming Sprints
 
@@ -56,6 +56,29 @@ Focus:
 - Not part of Sprint 4 discovery (grade filter/sort already covers current discovery needs); scheduled after Sprint 10
 
 ## Completed Sprints
+
+### Sprint 8: API Reliability
+
+Status: Completed
+
+### Summary
+
+The backend returns one JSON error envelope (`code`, `message`, `status`, `path`, `timestamp`) from `GlobalExceptionHandler` and the security handlers. Permission failures return **403**, missing resources return **404**, and duplicates return **409**. Frontend API modules parse that envelope through `v-beta/src/api/apiError.js`.
+
+### Scope delivered
+
+- Shared error envelope and typed exceptions
+- Controller catch removal and security-path envelope alignment
+- Corrected 400/401/403/404/405/409/415 statuses
+- Shared frontend parser and API module updates
+- Parser tests, updated API module tests, docs, and manual cases API-02 through API-08
+
+### Acceptance Criteria
+
+- [x] All API error responses use JSON with `code`, `message`, `status`, `path`, `timestamp`
+- [x] Frontend API modules parse the envelope through one shared helper
+- [x] Backend and frontend automated tests cover the new error contract
+- [x] Manual API reliability cases executed
 
 ### Sprint 7: Unified Discussion
 

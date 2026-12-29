@@ -34,7 +34,7 @@ This section documents wall section and climbing problem features currently avai
 1. User opens `/main-page`.
 2. User selects a wall section.
 3. App loads problems for that section (default list order from the wall problems endpoint).
-4. If a wall section is invalid or missing, user is redirected back to `/main-page`.
+4. If a wall section is invalid or missing, the page stays open and shows the error message.
 5. User opens an individual problem page.
 
 ### Problem Discovery by Grade (UI + API)
