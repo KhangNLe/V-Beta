@@ -11,10 +11,4 @@ public record ModerateAppealRequest(
         @NotNull Long appealId,
         @NotNull AppealStatus appealStatus,
         @NotBlank @Size(max = 255) String adminReason
-) {
-    public ModerateAppealRequest {
-        if (appealStatus == AppealStatus.OPEN) {
-            throw new BadRequestException("Invalid appeal status");
-        }
-    }
-}
+) {}

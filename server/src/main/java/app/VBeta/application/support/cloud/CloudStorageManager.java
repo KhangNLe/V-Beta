@@ -4,6 +4,7 @@ import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageRequest;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageResponse;
 import app.VBeta.api.dto.image.ImageStorageRequest;
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.domain.model.climb.ClimbingProblem;
 import app.VBeta.domain.model.climb.LifecycleStatus;
 import app.VBeta.repository.ClimbingProblemRepository;
@@ -32,7 +33,7 @@ public class CloudStorageManager {
 
     public CloudFileStorageResponse createVideoSignedUrl(CloudFileStorageRequest request) {
         if(!checkForActiveClimbingProblem(request.problemId())){
-            throw new IllegalStateException(
+            throw new NotFoundException(
                     "Cannot upload solution video for inactive or unknown climbing problem."
             );
         }

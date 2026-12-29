@@ -12,6 +12,7 @@ import app.VBeta.api.dto.moderation.ModerationRequest;
 import app.VBeta.api.dto.moderation.OwnerDeletionNoticeDTO;
 import app.VBeta.api.dto.report.ReportDTO;
 import app.VBeta.api.dto.report.ReportUserDTO;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.application.AppealService;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.application.ModerationService;
@@ -569,14 +570,17 @@ public class ModerationControllerTest {
     @Test
     @DisplayName("PATCH /api/moderate/appeal returns 400 when status is OPEN")
     void returns400_whenAppealDecisionStatusIsOpen() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
+        doThrow(new BadRequestException("Invalid update appeal status: OPEN"))
+                .when(appealService)
+                .moderateAppeal(any(ModerateAppealRequest.class), eq("testFirebaseUid3"));
+
         mockMvc.perform(patch("/api/moderate/appeal")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"appealId":7,"appealStatus":"OPEN","adminReason":"Not a decision."}
                                 """))
                 .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(appealService);
     }
 
     @Test
@@ -601,7 +605,6 @@ public class ModerationControllerTest {
     void returns401_whenAppealDecisionMissingAuth() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
                 .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
-
         ModerateAppealRequest request = new ModerateAppealRequest(
                 7L, AppealStatus.DENIED, "Removal stands.");
 

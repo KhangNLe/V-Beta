@@ -1,9 +1,6 @@
 package app.VBeta.application;
 
-import app.VBeta.api.error.UnauthorizedException;
-import app.VBeta.api.error.ConflictException;
-import app.VBeta.api.error.ForbiddenException;
-import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.*;
 import app.VBeta.api.dto.moderation.AppealDTO;
 import app.VBeta.api.dto.moderation.AppealPayload;
 import app.VBeta.api.dto.moderation.AppealRequest;
@@ -230,15 +227,20 @@ public class AppealService {
      *         appeal is missing/hidden, or the appeal is not {@code OPEN}
      */
     public void moderateAppeal(ModerateAppealRequest moderateAppealRequest, String firebaseUid) {
+        if (moderateAppealRequest.appealStatus().equals(AppealStatus.OPEN)){
+            throw new BadRequestException("Invalid update appeal status: " + moderateAppealRequest.appealStatus());
+        }
+
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null) {
             throw new UnauthorizedException("User not found");
         }
+
         authorizationService.authorize(admin, ActionDefinition.MODERATE_APPEAL);
 
         Appeal appeal = appealManager.findById(moderateAppealRequest.appealId())
                 .orElseThrow(() -> new NotFoundException("Appeal not found"));
-        if (isHiddenFromViewer(appeal, admin) || appeal.getAppealStatus() != AppealStatus.OPEN) {
+        if (isHiddenFromViewer(appeal, admin) || !appeal.getAppealStatus().equals(AppealStatus.OPEN)) {
             throw new NotFoundException("Appeal not found");
         }
 

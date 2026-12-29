@@ -114,7 +114,8 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         String message = ex.getAllErrors().stream()
-                .map(error -> error.getDefaultMessage() == null ? "Invalid request" : error.getDefaultMessage())
+                .map(error -> error.getDefaultMessage() == null ?
+                        "Invalid request" : error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return build(ApiErrorCode.VALIDATION_ERROR, message, request);
     }
