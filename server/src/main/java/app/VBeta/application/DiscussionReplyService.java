@@ -152,6 +152,9 @@ public class DiscussionReplyService {
         List<DiscussionRoot> discussions = discussionRootManager.findDiscussionRootByUserAndProblem(user, problem);
         UserDiscussionData data;
         for (DiscussionRoot discussion : discussions){
+            if (discussion.getDeletedAt() != null) {
+                continue;
+            }
             data = discussionRootManager.getUserDiscussionData(discussion);
             if (data.parentDiscussionId() != null && data.parentDiscussionId().equals(request.parentDiscussionId())){
                 boolean isCommentDuplicate = data.comment() != null && data.comment().equals(request.commentInfo());

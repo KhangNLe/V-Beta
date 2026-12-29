@@ -32,7 +32,9 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -178,6 +180,45 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value("Missing or invalid authentication"))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.path").value("/api/error-probe/response-status"));
+    }
+
+    @Test
+    @DisplayName("Unknown URLs return the shared 404 envelope")
+    void returns404Envelope_forUnknownUrl() throws Exception {
+        mockMvc.perform(get("/api/error-probe/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("No endpoint found for GET /api/error-probe/does-not-exist"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.path").value("/api/error-probe/does-not-exist"));
+    }
+
+    @Test
+    @DisplayName("Unsupported HTTP methods return the shared 405 envelope and an Allow header")
+    void returns405Envelope_forUnsupportedMethod() throws Exception {
+        mockMvc.perform(put("/api/error-probe/not-found"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("Allow", containsString("GET")))
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.message").value(containsString("PUT")))
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.path").value("/api/error-probe/not-found"));
+    }
+
+    @Test
+    @DisplayName("Unsupported content types return the shared 415 envelope")
+    void returns415Envelope_forUnsupportedContentType() throws Exception {
+        mockMvc.perform(post("/api/error-probe/valid-body")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("username=climber01"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"))
+                .andExpect(jsonPath("$.message").value("Content type text/plain is not supported"))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.path").value("/api/error-probe/valid-body"));
     }
 
     @Test

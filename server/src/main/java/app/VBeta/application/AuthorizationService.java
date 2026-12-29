@@ -114,9 +114,28 @@ public class AuthorizationService {
         return roleBasedAuthenticationManager.isPermit(user.getGymRole().getRoleType(), action);
     }
 
-    public void authorize(UserAccount user,  ActionDefinition action) {
-        if (!roleBasedAuthenticationManager.isPermit(user.getGymRole().getRoleType(), action)) {
-            throw new ForbiddenException("Role " + user.getGymRole().getRoleType() + " is not allowed to perform action ");
+    /**
+     * Authorizes a loaded account for a required action.
+     * <p>
+     * Uses the same 401 and 403 rules as {@link #authorize(String, ActionDefinition)}.
+     *
+     * @param user account to authorize
+     * @param action action being requested
+     * @throws UnauthorizedException when the account is missing or has no valid role
+     * @throws ForbiddenException when the account's role is not allowed to perform {@code action}
+     */
+    public void authorize(UserAccount user, ActionDefinition action) {
+        if (user == null) {
+            throw new UnauthorizedException("Authenticated user account does not exist");
+        }
+
+        if (user.getGymRole() == null || user.getGymRole().getRoleType() == null) {
+            throw new UnauthorizedException("User does not have a valid role assigned");
+        }
+
+        RoleType roleType = user.getGymRole().getRoleType();
+        if (!roleBasedAuthenticationManager.isPermit(roleType, action)) {
+            throw new ForbiddenException("Role " + roleType.name() + " is not allowed to perform action " + action.name());
         }
     }
 }

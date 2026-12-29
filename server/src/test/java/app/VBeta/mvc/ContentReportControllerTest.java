@@ -217,12 +217,12 @@ public class ContentReportControllerTest {
     void return403_whenGetReportQueueUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(reportService.getReportQueue("testFirebaseUid"))
-                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action "));
+                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action VIEW_REPORTS"));
 
         mockMvc.perform(get("/api/report/reports"))
                 .andExpect(status().isForbidden())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("FORBIDDEN"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action "));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action VIEW_REPORTS"));
 
         verify(reportService, times(1)).getReportQueue("testFirebaseUid");
         verify(reportService, never()).getReport(anyString(), anyLong());
@@ -249,12 +249,12 @@ public class ContentReportControllerTest {
     void return403_whenGetReportByIdUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(reportService.getReport("testFirebaseUid", 1L))
-                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action "));
+                .thenThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action VIEW_REPORTS"));
 
         mockMvc.perform(get("/api/report/reports").param("reportId", "1"))
                 .andExpect(status().isForbidden())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("FORBIDDEN"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action "));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("Role CLIMBER is not allowed to perform action VIEW_REPORTS"));
 
         verify(reportService, times(1)).getReport("testFirebaseUid", 1L);
         verify(reportService, never()).getReportQueue(anyString());

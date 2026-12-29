@@ -314,7 +314,7 @@ public class ModerationServiceTest {
                                 ModerateActionType.REPORT_DISMISSED, ADMIN_NOTES),
                         CLIMBER_UID
                 ));
-        assertTrue(ex.getMessage().contains("not allowed to perform action"));
+        assertEquals("Role CLIMBER is not allowed to perform action MODERATE_REPORT", ex.getMessage());
         assertEquals(ReportStatus.OPEN, reload(report).getReportStatus());
     }
 
@@ -430,11 +430,11 @@ public class ModerationServiceTest {
     void rejectsClimberLogbookViewer() {
         RuntimeException listEx = assertThrows(RuntimeException.class, () ->
                 moderationService.getLogbook(CLIMBER_UID, 1));
-        assertTrue(listEx.getMessage().contains("not allowed to perform action"));
+        assertEquals("Role CLIMBER is not allowed to perform action VIEW_MODERATION_LOGS", listEx.getMessage());
 
         RuntimeException detailEx = assertThrows(RuntimeException.class, () ->
                 moderationService.getModerationLog(CLIMBER_UID, 1L));
-        assertTrue(detailEx.getMessage().contains("not allowed to perform action"));
+        assertEquals("Role CLIMBER is not allowed to perform action VIEW_MODERATION_LOGS", detailEx.getMessage());
     }
 
     @Test
