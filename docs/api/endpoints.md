@@ -33,8 +33,10 @@ Every error uses the same JSON envelope. For example, an invalid or expired bear
 | 400 | `VALIDATION_ERROR` | Invalid payload, parameter, or business-rule input |
 | 401 | `UNAUTHORIZED` | Missing/invalid token, or no account matches the Firebase UID |
 | 403 | `FORBIDDEN` | Signed in, but not allowed by role or ownership |
-| 404 | `NOT_FOUND` | Resource missing or hidden from the caller |
+| 404 | `NOT_FOUND` | Resource missing or hidden from the caller, or the URL matches no endpoint |
+| 405 | `METHOD_NOT_ALLOWED` | The endpoint does not accept this HTTP method. The response includes an `Allow` header |
 | 409 | `CONFLICT` | Duplicate, or already deleted |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The request `Content-Type` is not supported |
 | 500 | `INTERNAL_ERROR` | Unexpected failure, with a generic message |
 
 Controllers do not map errors themselves. `GlobalExceptionHandler` handles controller and service failures, and the security filter chain writes the same envelope. See [`error-handling.md`](./error-handling.md) for the full mapping.

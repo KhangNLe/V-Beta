@@ -381,6 +381,27 @@ For API-02 through API-06, every error body must be JSON with `code`, `message`,
   2. As a climber, call `GET /api/report/reports`
 - Expected:
   - both return `403` with `code: "FORBIDDEN"`
+  - messages are `Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS` and `Role CLIMBER is not allowed to perform action VIEW_REPORTS`
+
+### API-07: Unknown URL, Wrong Method, and Wrong Content Type
+
+- Steps:
+  1. As a signed-in user, call `GET /api/does-not-exist`
+  2. As a signed-in user, call `PUT /api/account`
+  3. As a signed-in user, call `POST /api/report/create` with `Content-Type: text/plain`
+- Expected:
+  - step 1 returns `404` with `code: "NOT_FOUND"`
+  - step 2 returns `405` with `code: "METHOD_NOT_ALLOWED"` and an `Allow` header that includes `GET`
+  - step 3 returns `415` with `code: "UNSUPPORTED_MEDIA_TYPE"`
+
+### API-08: Reply After Deleting Your Own Post
+
+- Steps:
+  1. As user A, post a comment on a problem
+  2. As user B, post a comment and a beta on the same problem, then delete both
+  3. As user B, reply to user A's comment
+- Expected:
+  - the reply succeeds with `201`
 
 ### API-05: Duplicate Report and Appeal
 

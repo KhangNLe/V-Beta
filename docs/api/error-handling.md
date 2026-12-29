@@ -33,9 +33,13 @@ Success payloads do not use this envelope.
 | `VALIDATION_ERROR` | 400 | Invalid payload, parameter, or business-rule input |
 | `UNAUTHORIZED` | 401 | Missing or invalid authentication, or no account matches the Firebase UID |
 | `FORBIDDEN` | 403 | Signed in, but the role or ownership rule does not allow the action |
-| `NOT_FOUND` | 404 | The referenced resource does not exist or is hidden from the caller |
+| `NOT_FOUND` | 404 | The referenced resource does not exist, is hidden from the caller, or the URL matches no endpoint |
+| `METHOD_NOT_ALLOWED` | 405 | The endpoint exists but does not accept this HTTP method. The response includes an `Allow` header |
 | `CONFLICT` | 409 | Duplicate content, or the resource is already deleted |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | The request `Content-Type` is not supported by the endpoint |
 | `INTERNAL_ERROR` | 500 | Unhandled exception or infrastructure failure |
+
+A protected URL still returns **401** before routing. So an unknown URL or wrong method called without a valid token returns 401, not 404 or 405.
 
 `GET /api/account` and `DELETE /api/account/deletion` are exceptions to the 401 rule: a signed-in caller with no account row gets **404**.
 
@@ -63,6 +67,9 @@ Success payloads do not use this envelope.
 | `MissingServletRequestParameterException` | 400 | `Missing required parameter <name>` |
 | `HttpMessageNotReadableException` | 400 | `Malformed request body` |
 | `ResponseStatusException` | Status of the matching `ApiErrorCode` | Exception reason |
+| `NoHandlerFoundException`, `NoResourceFoundException` | 404 | `No endpoint found for <METHOD> <path>` |
+| `HttpRequestMethodNotSupportedException` | 405 | Spring's message, for example `Request method 'PUT' is not supported` |
+| `HttpMediaTypeNotSupportedException` | 415 | `Content type <type> is not supported` |
 | Any other `Exception` | 500 | `An unexpected error occurred` |
 
 For 500s the real exception is logged on the server and never sent to the client.
@@ -91,7 +98,7 @@ CORS headers are kept on these responses so the browser can read the body.
 `AuthorizationService` throws:
 
 - `UnauthorizedException` (**401**) when the auth context is missing, the account does not exist, or the account has no valid role
-- `ForbiddenException` (**403**) when the role is not allowed to perform the action
+- `ForbiddenException` (**403**) when the role is not allowed to perform the action. The message is `Role <ROLE> is not allowed to perform action <ACTION>`
 
 This applies to every action-gated endpoint. See [`permissions-matrix.md`](./permissions-matrix.md).
 
@@ -204,9 +211,12 @@ Saving a beta video URL that was already submitted returns `409`.
 
 An already-read notification and an empty inbox page both return `200`.
 
+## Replies and Deleted Posts
+
+The duplicate-reply check only compares the caller's posts that are still active. A user who deleted their own comment or beta on a problem can keep replying there, and a deleted reply does not block posting the same reply again.
+
 ## Known Gaps
 
-- **Framework errors return 500.** Unsupported HTTP methods, unknown URLs, and unsupported content types have no dedicated handler, so they reach the catch-all handler instead of returning 405, 404, and 415.
 - **Inactive problem on beta upload URL returns 500.** `GET /api/discussion/solution-beta/upload-url` throws `IllegalStateException` when the problem is inactive or unknown.
 - **The frontend does not parse the envelope yet.** Modules in `v-beta/src/api/` still read the body as text, so raw JSON can appear in messages until Sprint 8 Phase 4 ships. The backend and frontend changes must be released together.
 
@@ -220,6 +230,7 @@ Branch on `status` or `code`, and display `message`.
 | 401 | Clear the local session and prompt the user to sign in |
 | 403 | Show a permission-denied message. Do not sign the user out |
 | 404 | Show a not-found message and offer a way back |
+| 405, 415 | Treat as a client bug. These come from the wrong method or content type |
 | 409 | Tell the user the action was already done, then refresh if needed |
 | 500 | Show a generic retry message |
 

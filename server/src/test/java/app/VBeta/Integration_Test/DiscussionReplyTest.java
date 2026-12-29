@@ -6,7 +6,6 @@ import app.VBeta.api.dto.discussions.DiscussionContentReplyRequest;
 import app.VBeta.api.dto.discussions.DiscussionContentRequest;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
 import app.VBeta.api.dto.discussions.comment.CommentDeletionRequest;
-import app.VBeta.api.dto.discussions.video.SolutionBetaDeletionRequest;
 import app.VBeta.api.dto.problems.ClimbingProblemCreationRequest;
 import app.VBeta.api.dto.report.ReportRequest;
 import app.VBeta.api.dto.walls.WallSectionCreationRequest;

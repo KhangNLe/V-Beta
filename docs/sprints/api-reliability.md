@@ -73,8 +73,8 @@ Estimated duration: 2 weeks
 | Add parser unit tests and update API module tests | Frontend | Planned |
 | Update API, architecture, testing, and known-issues docs for the backend changes | Docs | Done |
 | Update frontend architecture and known-issues docs after Phase 4 | Docs | Planned |
-| Add/adjust manual cases API-02 through API-06 | QA/Docs | Done |
-| Run manual cases API-02 through API-06 | QA | Planned |
+| Add/adjust manual cases API-02 through API-08 | QA/Docs | Done |
+| Run manual cases API-02 through API-08 | QA | Planned |
 
 ### Sprint 8 acceptance criteria
 
@@ -108,7 +108,6 @@ Estimated duration: 2 weeks
 
 **Open backend follow-ups:**
 
-- Unsupported HTTP methods, unknown URLs, and unsupported content types return 500 instead of 405, 404, and 415
 - `GET /api/account` and `DELETE /api/account/deletion` return 404 when the signed-in caller has no account row, while other endpoints return 401
 - `GET /api/discussion/solution-beta/upload-url` returns 500 for an inactive or unknown problem
 
@@ -181,9 +180,13 @@ This sprint uses the custom envelope above. RFC 7807 `ProblemDetail` is availabl
 | `VALIDATION_ERROR` | 400 | Bean validation, type mismatch, missing param, unreadable body, illegal argument, business-rule validation |
 | `UNAUTHORIZED` | 401 | Missing/invalid auth, invalid/expired Firebase token, authenticated account missing |
 | `FORBIDDEN` | 403 | Authenticated caller lacks the required action or ownership |
-| `NOT_FOUND` | 404 | Referenced domain resource does not exist |
+| `NOT_FOUND` | 404 | Referenced domain resource does not exist, or the URL matches no endpoint |
+| `METHOD_NOT_ALLOWED` | 405 | The endpoint does not accept this HTTP method |
 | `CONFLICT` | 409 | Duplicate report, duplicate appeal, duplicate reply, duplicate beta, already-deleted discussion |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | The request `Content-Type` is not supported by the endpoint |
 | `INTERNAL_ERROR` | 500 | Unhandled exceptions and infrastructure failures |
+
+`METHOD_NOT_ALLOWED` and `UNSUPPORTED_MEDIA_TYPE` were added after Phase 3, when unsupported methods and content types were found to return 500.
 
 ### Example payloads
 
@@ -282,6 +285,9 @@ The global handler **MUST** also map:
 - `MissingServletRequestParameterException` → 400 `VALIDATION_ERROR`
 - `HttpMessageNotReadableException` → 400 `VALIDATION_ERROR`
 - `ResponseStatusException` → envelope using that exception's status and reason
+- `NoHandlerFoundException`, `NoResourceFoundException` → 404 `NOT_FOUND`
+- `HttpRequestMethodNotSupportedException` → 405 `METHOD_NOT_ALLOWED`
+- `HttpMediaTypeNotSupportedException` → 415 `UNSUPPORTED_MEDIA_TYPE`
 - Any remaining `Exception` → 500 `INTERNAL_ERROR`
 
 Suggested files:
@@ -392,6 +398,8 @@ Backend and frontend **MUST** ship in the same release. The API may switch from 
 | API-04 | Climber hitting an admin route returns JSON 403 |
 | API-05 | Duplicate report/appeal returns JSON 409 |
 | API-06 | Invalid payload returns JSON 400 with the five fields |
+| API-07 | Unknown URL returns 404, wrong method returns 405, wrong content type returns 415 |
+| API-08 | A user who deleted their own post can still reply on that problem |
 
 ## Docs to Update
 

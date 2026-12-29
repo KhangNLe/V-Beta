@@ -98,7 +98,7 @@ Access model types:
 - **Error handling**
   - All errors use one JSON envelope: `code`, `message`, `status`, `path`, `timestamp` (`ApiErrorResponse`).
   - Services throw typed exceptions from `app.VBeta.api.error`. Each one carries an `ApiErrorCode` that sets its HTTP status (400, 401, 403, 404, or 409).
-  - `GlobalExceptionHandler` (`@RestControllerAdvice`) is the single mapping point for controller and service errors. Controllers do not catch exceptions to choose a status.
+  - `GlobalExceptionHandler` (`@RestControllerAdvice`) is the single mapping point for controller, service, and Spring MVC errors. Controllers do not catch exceptions to choose a status. Unknown URLs return **404**, unsupported methods **405** with an `Allow` header, and unsupported content types **415**.
   - `FirebaseAuthFilter`, `ApiAuthenticationEntryPoint`, and `ApiAccessDeniedHandler` cover the security chain and write the envelope through `ApiErrorResponseWriter`.
   - Unhandled exceptions are logged and returned as a generic **500**.
   - Full reference: [`docs/api/error-handling.md`](../api/error-handling.md).
@@ -122,5 +122,5 @@ Access model types:
 
 ## Constraints and Technical Debt Notes
 
-- Spring framework errors such as unsupported methods, unknown URLs, and unsupported content types currently reach the catch-all handler and return **500**.
+- `GET /api/discussion/solution-beta/upload-url` returns **500** instead of **404** for an inactive or unknown problem.
 - Role-permission cache behavior and refresh strategy should be considered when permission models evolve.
