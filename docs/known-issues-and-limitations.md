@@ -1,6 +1,6 @@
 # Known Issues and Limitations
 
-This document reflects known limitations after Sprint 7 (unified discussion).
+This document reflects known limitations after Sprint 8 (API reliability).
 
 ## Functional Limitations
 
@@ -15,10 +15,9 @@ This document reflects known limitations after Sprint 7 (unified discussion).
 
 ## Authorization and API Limitations
 
-### 3) API error envelope is not parsed by the frontend yet
-- Resolved gap: the backend returns one JSON error envelope through `GlobalExceptionHandler` and the security handlers. Permission failures return **403** and duplicates return **409** (see `docs/api/error-handling.md`).
-- Remaining limitation: `v-beta/src/api/*` modules still read error bodies as text. Until the shared parser ships (Sprint 8 Phase 4), users can see raw JSON in error messages. The backend and frontend changes must be released together.
-- Remaining limitation: `GET /api/discussion/solution-beta/upload-url` returns **500** for an inactive or unknown problem, where **404** is expected.
+### 3) API error handling leftovers
+- Resolved gap: the backend returns one JSON error envelope through `GlobalExceptionHandler` and the security handlers. Permission failures return **403** and duplicates return **409**. Frontend API modules parse that envelope through `v-beta/src/api/apiError.js` (see `docs/api/error-handling.md`).
+- Remaining limitation: `GET /api/account` and `DELETE /api/account/deletion` return **404** when the signed-in caller has no account row, while other endpoints return **401**.
 - `GET /api/notification/all` omits `readAt`; the `/notifications` page infers unread from a parallel `/short` poll.
 
 ## Testing and Quality Limitations
@@ -55,5 +54,4 @@ This document reflects known limitations after Sprint 7 (unified discussion).
 - Email/push notification channels (in-app inbox only).
 - Add automated explain/plan sampling for high-traffic discussion queries as dataset size grows.
 - Standardize authorization checks for all mutating discussion/beta routes.
-- Add global server error handling contract and document response schema.
 - Expand frontend automated tests for core role-based and wall/problem flows.

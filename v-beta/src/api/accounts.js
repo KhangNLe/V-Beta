@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
 import { getAccountId, getAccountRole } from "@/lib/accountSession";
+import { readApiError } from "./apiError";
 
 /**
  * @typedef {Object} Account
@@ -33,7 +34,7 @@ function normalizeListedAccount(raw) {
 
 /**
  * Fetch all user accounts.
- * Maps to `GET /api/accounts`. Authorization failures are returned as 404.
+ * Maps to `GET /api/accounts`. Authorization failures are returned as 403.
  *
  * @param {import("firebase/auth").User} user
  * @returns {Promise<Account[]>}
@@ -49,8 +50,12 @@ export async function fetchAllAccounts(user) {
       toast.error("Access denied: You do not have permission to view accounts.");
       throw new Error("Access denied.");
     }
-    toast.error(`Failed to fetch accounts: ${response.status}`);
-    throw new Error(`Failed to fetch accounts: ${response.status}`);
+    const message = await readApiError(
+      response,
+      `Failed to fetch accounts: ${response.status}`,
+    );
+    toast.error(message);
+    throw new Error(message);
   }
 
   const data = await response.json();

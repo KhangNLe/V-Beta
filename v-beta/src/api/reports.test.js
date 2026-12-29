@@ -47,12 +47,34 @@ describe("reports API queue helpers", () => {
   });
 
   it("maps missing permission on the queue to access denied", async () => {
-    global.fetch.mockResolvedValue(jsonResponse("missing", 404));
+    global.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          code: "FORBIDDEN",
+          message: "Role CLIMBER is not allowed to perform action VIEW_REPORTS",
+          status: 403,
+          path: "/api/report/reports",
+          timestamp: "2026-12-28T17:43:00Z",
+        },
+        403,
+      ),
+    );
     await expect(fetchReportQueue(user)).rejects.toThrow("Access denied.");
   });
 
   it("maps missing reportId detail to not found", async () => {
-    global.fetch.mockResolvedValue(jsonResponse("Report not found", 404));
+    global.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          code: "NOT_FOUND",
+          message: "Report not found",
+          status: 404,
+          path: "/api/report/reports",
+          timestamp: "2026-12-28T17:43:00Z",
+        },
+        404,
+      ),
+    );
     await expect(fetchReportQueue(user, 99)).rejects.toThrow("Report not found");
   });
 

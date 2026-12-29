@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * Save a discussion post that has both a comment and an uploaded beta video.
@@ -20,7 +21,7 @@ export async function saveDiscussionContent(user, payload) {
     });
 
     if (!response.ok) {
-        const errorText = await response.text().catch(() => "Unknown error");
+        const errorText = await readApiError(response, "Unknown error");
         const message = `Failed to save discussion post: ${response.status} ${errorText}`;
         toast.error(message);
         throw new Error(message);
@@ -52,7 +53,7 @@ export async function deleteDiscussionContent(user, payload) {
     });
 
     if (!response.ok) {
-        const errorText = await response.text().catch(() => "Unknown error");
+        const errorText = await readApiError(response, "Unknown error");
         const message = `Failed to delete discussion post: ${response.status} ${errorText}`;
         toast.error(message);
         throw new Error(message);

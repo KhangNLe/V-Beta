@@ -1,6 +1,7 @@
 "use client";
 
 import { API_BASE_URL } from "@/app/envExports";
+import { readApiError } from "@/api/apiError";
 
 const STORAGE_KEY = "accountSession";
 
@@ -114,14 +115,9 @@ export async function syncAccountSessionWithBackend(currentUser, options = {}) {
   }
 
   if (!response.ok) {
-    let detail = "";
-    try {
-      const text = await response.text();
-      detail = text ? `: ${text.slice(0, 200)}` : "";
-    } catch {
-      // ignore
-    }
-    throw new Error(`Backend session failed (${response.status} ${response.statusText})${detail}`);
+    const detail = await readApiError(response, "");
+    const suffix = detail ? `: ${detail}` : "";
+    throw new Error(`Backend session failed (${response.status} ${response.statusText})${suffix}`);
   }
 
   const raw = await response.json();

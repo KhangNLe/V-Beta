@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * Request signed upload URL for a solution beta video.
@@ -27,7 +28,10 @@ export async function requestSignedUploadUrl(user, { fileName, contentType, prob
     );
 
     if (!response.ok) {
-        const message = `Failed to request signed upload URL: ${response.status}`;
+        const message = await readApiError(
+            response,
+            `Failed to request signed upload URL: ${response.status}`,
+        );
         toast.error(message);
         throw new Error(message);
     }
@@ -92,7 +96,7 @@ export async function saveSolutionBetaToDatabase(user, payload) {
     });
 
     if (!response.ok) {
-        const errorText = await response.text().catch(() => "Unknown error");
+        const errorText = await readApiError(response, "Unknown error");
         const message = `Failed to save solution beta metadata: ${response.status} ${errorText}`;
         toast.error(message);
         throw new Error(message);
@@ -124,7 +128,7 @@ export async function deleteSolutionBetaFromDatabase(user, payload) {
     });
 
     if (!response.ok) {
-        const errorText = await response.text().catch(() => "Unknown error");
+        const errorText = await readApiError(response, "Unknown error");
         const message = `Failed to delete solution beta: ${response.status} ${errorText}`;
         toast.error(message);
         throw new Error(message);

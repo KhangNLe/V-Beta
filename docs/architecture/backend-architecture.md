@@ -122,5 +122,4 @@ Access model types:
 
 ## Constraints and Technical Debt Notes
 
-- `GET /api/discussion/solution-beta/upload-url` returns **500** instead of **404** for an inactive or unknown problem.
 - Role-permission cache behavior and refresh strategy should be considered when permission models evolve.

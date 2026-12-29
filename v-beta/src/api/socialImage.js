@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * File picker accept list for Android/iPhone camera-roll photos.
@@ -331,10 +332,10 @@ export async function requestImageSignedUrl(user, payload) {
   );
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    const message =
-      errorText.trim() ||
-      `Failed to request image upload URL: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to request image upload URL: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -430,10 +431,10 @@ export async function saveImageMetadata(user, payload) {
   );
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    const message =
-      errorText.trim() ||
-      `Failed to save image metadata: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to save image metadata: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -462,10 +463,10 @@ export async function removeWallSectionImage(user, wallSectionId) {
   );
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    const message =
-      errorText.trim() ||
-      `Failed to remove wall image: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to remove wall image: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }

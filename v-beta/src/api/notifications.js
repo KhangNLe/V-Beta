@@ -1,25 +1,9 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { annotateInboxReadState } from "@/lib/notificationNavigation";
+import { readApiError } from "./apiError";
 
 /** Page size for `GET /api/notification/all` (1-based `offset`). */
 export const ALL_NOTIFICATIONS_PAGE_SIZE = 10;
-
-/**
- * @param {Response} response
- * @param {string} fallback
- */
-async function readErrorDetail(response, fallback) {
-  let detail = fallback;
-  try {
-    const text = await response.text();
-    if (text && text.trim()) {
-      detail = text.trim().slice(0, 200);
-    }
-  } catch {
-    // ignore body parse failures
-  }
-  return detail;
-}
 
 /**
  * @param {import("firebase/auth").User} user
@@ -37,7 +21,7 @@ async function fetchNotificationArray(user, pathWithQuery, fallback) {
 
   if (!response.ok) {
     throw new Error(
-      await readErrorDetail(response, `${fallback}: ${response.status}`),
+      await readApiError(response, `${fallback}: ${response.status}`),
     );
   }
 
@@ -121,7 +105,7 @@ export async function markNotificationRead(user, notificationId) {
 
   if (!response.ok) {
     throw new Error(
-      await readErrorDetail(
+      await readApiError(
         response,
         `Failed to mark notification read: ${response.status}`,
       ),

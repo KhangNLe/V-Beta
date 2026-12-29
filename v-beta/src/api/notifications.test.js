@@ -94,7 +94,18 @@ describe("notifications API", () => {
     global.fetch.mockImplementation((url) => {
       const href = String(url);
       if (href.includes("/api/notification/all")) {
-        return Promise.resolve(jsonResponse("User is not found", 404));
+        return Promise.resolve(
+          jsonResponse(
+            {
+              code: "UNAUTHORIZED",
+              message: "User is not found",
+              status: 401,
+              path: "/api/notification/all",
+              timestamp: "2026-12-28T17:43:00Z",
+            },
+            401,
+          ),
+        );
       }
       return Promise.resolve(jsonResponse([]));
     });
