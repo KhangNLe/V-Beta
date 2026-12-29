@@ -34,7 +34,7 @@ This section documents wall section and climbing problem features currently avai
 1. User opens `/main-page`.
 2. User selects a wall section.
 3. App loads problems for that section (default list order from the wall problems endpoint).
-4. If a wall section is invalid or missing, user is redirected back to `/main-page`.
+4. If a wall section is invalid or missing, the page stays open and shows the error message.
 5. User opens an individual problem page.
 
 ### Problem Discovery by Grade (UI + API)
@@ -159,12 +159,12 @@ Problem-page reply UI is wired: signed-in users can reply (comment / beta / mixe
 - Wall reset is `PATCH /api/home/wall-section/{wallSectionId}/reset`.
 - UI gating and backend authorization should both be revalidated when role logic changes.
 - Problem-page Report submits `reportTargetType: DISCUSSION` and `targetId` = discussion id. Category is required (`INAPPROPRIATE_CONTENT`, `HARASSMENT_BULLYING`, `SPAM`, `OFF_TOPIC`). Reason is required and capped at 250 characters (API max; not 255).
-- Duplicate open reports and self-reports return `404` from create-report; the dialog shows an error toast.
+- Create-report returns `409` for duplicate reports and `404` for self-reports; the dialog shows an error toast.
 - The rest of the moderation loop (admin queue, logbook, notifications, appeals) is documented in `docs/features/moderation.md`.
 - Discovery grade-range endpoints use `/api/search/{wallSectionId}?min=&max=&sort=`.
 - CORS allows `/api/**` for the frontend origin (covers `/api/home/**` and `/api/search/**`).
 - Keyword/text search is deferred to a later sprint (roadmap Sprint 11); Sprint 4 discovery (grade filter/sort) is complete.
-- Unified discussion (Sprint 7): one post can include comment text, a beta video, or both; replies and in-app `DISCUSSION_REPLY` notifications are supported on the problem page; deleted roots stay as `isDeleted` placeholders.
+- Unified discussion (Sprint 7): one post can include comment text, a beta video, or both; replies and in-app `DISCUSSION_REPLY` notifications are supported on the problem page; deleted roots stay as `isDeleted` placeholders. Deleting your own post does not block later replies on that problem.
 - Wall and problem read DTOs expose nullable `imageURL`. A null wall `imageURL` displays `/co-op.png`. A null problem `imageURL` displays `/problem-holder.jpg`. See [`docs/features/wall-problem-images.md`](./wall-problem-images.md).
 
 ## Future Enhancements

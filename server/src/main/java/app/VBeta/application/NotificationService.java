@@ -1,5 +1,7 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.notification.EventTypeDTO;
 import app.VBeta.api.dto.notification.NotificationClickDTO;
 import app.VBeta.api.dto.notification.NotificationClickKind;
@@ -134,7 +136,7 @@ public class NotificationService {
     public List<QuickNotificationDTO> getQuickNotifications(String firebaseUid) {
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null) {
-            throw new RuntimeException("User is not found");
+            throw new UnauthorizedException("User is not found");
         }
         List<Notification> notifications = notificationManager.getUserUnreadNotifications(user);
 
@@ -157,7 +159,7 @@ public class NotificationService {
     public List<QuickNotificationDTO> getAllQuickNotifications(String firebaseUid, int offsetVal) {
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null) {
-            throw new RuntimeException("User is not found");
+            throw new UnauthorizedException("User is not found");
         }
 
         List<Notification> notifications = notificationManager.getAllUserNotifications(user, offsetVal);
@@ -178,10 +180,10 @@ public class NotificationService {
     public void updateNotificationToRead(String firebaseUid, Long notificationId){
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null) {
-            throw new RuntimeException("User is not found");
+            throw new UnauthorizedException("User is not found");
         }
         Notification notification = notificationManager.findNotificationByIdAndOwner(notificationId, user)
-                .orElseThrow(() -> new RuntimeException("Notification not found"));
+                .orElseThrow(() -> new NotFoundException("Notification not found"));
 
         if (notification.getReadAt() != null) {
             return;

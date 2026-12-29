@@ -76,6 +76,8 @@ Supporting auth/session modules:
 ## API Integration Pattern
 
 - API modules call backend endpoints using `fetch` under `/api/...`.
+- Failed backend responses are parsed by `src/api/apiError.js`. The helper returns the envelope `message`, then a legacy `{error}` field, then plain text, and uses the caller fallback when the body is empty. Displayed text is capped at 200 characters.
+- `src/lib/accountSession.js` uses the same helper for session-sync failures. GCS direct `PUT` failures stay upload-status errors because those responses do not come from the API envelope.
 - Protected routes pass `Authorization: Bearer <idToken>`.
 - Read-only endpoints may support guest access (`/api/home/...` reads and `/api/search/...`).
 - HTTP methods follow the controllers (`PATCH` for wall reset and problem delete; `GET` with `CloudFileStorageRequest` query params for the solution-beta upload URL).
@@ -111,4 +113,4 @@ Supporting auth/session modules:
 
 - Route protection is mostly client-side behavior (UX gating), with backend as final authority.
 - Some UX controls are role-name based and should be validated against backend permissions.
-- API error handling is distributed across pages/modules and can benefit from centralization in future refactors.
+- API error parsing is centralized in `src/api/apiError.js`. Backend `src/api/*` modules and the session sync helper use that parser so users see the envelope `message` instead of raw JSON.

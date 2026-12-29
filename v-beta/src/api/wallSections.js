@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/app/envExports';
 import { toast } from 'react-toastify';
+import { readApiError } from './apiError';
 
 /**
  * @param {import("firebase/auth").User} user
@@ -16,7 +17,9 @@ export async function fetchWallSectionsForUser(user) {
     headers,
   });
   if (!response.ok) {
-    throw new Error(`Failed to fetch: ${response.status}`);
+    throw new Error(
+      await readApiError(response, `Failed to fetch: ${response.status}`),
+    );
   }
   const data = await response.json();
   return Array.isArray(data) ? data : [];
@@ -45,7 +48,10 @@ export async function fetchWallSectionProblemsForUser(user, sectionId) {
   );
   if (!response.ok) {
     throw new Error(
-      `Failed to fetch wall section problems: ${response.status}`,
+      await readApiError(
+        response,
+        `Failed to fetch wall section problems: ${response.status}`,
+      ),
     );
   }
   const data = await response.json();
@@ -83,7 +89,10 @@ export async function fetchFilteredWallSectionProblems(user, sectionId, options)
   );
   if (!response.ok) {
     throw new Error(
-      `Failed to filter wall section problems: ${response.status}`,
+      await readApiError(
+        response,
+        `Failed to filter wall section problems: ${response.status}`,
+      ),
     );
   }
   const data = await response.json();
@@ -113,7 +122,9 @@ export async function fetchProblemForUser(user, sectionId, problemId) {
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to fetch problem: ${response.status}`);
+    throw new Error(
+      await readApiError(response, `Failed to fetch problem: ${response.status}`),
+    );
   }
 
   const data = await response.json();
@@ -158,9 +169,10 @@ export async function addWallSection(user, requestPayload) {
   });
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    const message =
-      errorText.trim() || `Failed to add wall section: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to add wall section: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -193,9 +205,10 @@ export async function updateWallSection(user, wallSectionId, requestPayload) {
   );
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    const message =
-      errorText.trim() || `Failed to update wall section: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to update wall section: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -220,7 +233,12 @@ export async function deleteWallSection(user, wallSectionId) {
   );
 
   if (!response.ok) {
-    toast.error(`Failed to delete wall section: ${response.status}`);
+    toast.error(
+      await readApiError(
+        response,
+        `Failed to delete wall section: ${response.status}`,
+      ),
+    );
   }
 }
 
@@ -241,7 +259,12 @@ export async function resetWallSection(user, wallSectionId) {
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to reset wall section: ${response.status}`);
+    throw new Error(
+      await readApiError(
+        response,
+        `Failed to reset wall section: ${response.status}`,
+      ),
+    );
   }
 }
 
@@ -269,7 +292,12 @@ export async function createWallSectionProblem(user, sectionId, body) {
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to create problem: ${response.status}`);
+    throw new Error(
+      await readApiError(
+        response,
+        `Failed to create problem: ${response.status}`,
+      ),
+    );
   }
 
   return response.json();
@@ -301,9 +329,10 @@ export async function updateClimbingProblem(user, sectionId, problemId, requestP
   );
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    const message =
-      errorText.trim() || `Failed to update problem: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to update problem: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -330,7 +359,12 @@ export async function deleteWallSectionProblem(user, sectionId, problemId) {
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to delete problem: ${response.status}`);
+    throw new Error(
+      await readApiError(
+        response,
+        `Failed to delete problem: ${response.status}`,
+      ),
+    );
   }
 
   const data = await response.json();

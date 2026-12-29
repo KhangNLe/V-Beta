@@ -1,5 +1,6 @@
 package app.VBeta.application.support.account;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.account.UserAccountDTO;
 import app.VBeta.domain.model.actions.GymRole;
 import app.VBeta.domain.model.actions.RoleType;
@@ -90,7 +91,7 @@ public class UserAccountManager {
     public UserAccount createNewAccount(String userName, String email, String firebaseUid){
         Optional<GymRole> role = gymRoleRepository.findByRoleType(RoleType.CLIMBER);
         if (role.isEmpty()){
-            throw new RuntimeException("Service error while creating new account, please contact the developer for this.");
+            throw new IllegalStateException("Service error while creating new account, please contact the developer for this.");
         }
         UserAccount newAccount = new UserAccount();
         newAccount.setGymRole(role.get());
@@ -163,7 +164,7 @@ public class UserAccountManager {
     public void updateUserProfile(Long userId, String objectFileName, String imageUrl){
         UserAccount user = findUserAccountById(userId);
         if (user == null){
-            throw new RuntimeException("Missing user");
+            throw new NotFoundException("Missing user");
         }
 
     }

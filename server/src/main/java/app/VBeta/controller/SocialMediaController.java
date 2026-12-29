@@ -34,21 +34,13 @@ public class SocialMediaController {
      * Generates a signed GCS PUT URL for an image upload.
      *
      * @param request upload target and file metadata bound from query parameters
-     * @return signed upload details and resulting public URL, or an error status
+     * @return signed upload details and resulting public URL
      */
     @GetMapping("/image/signed-url")
-    public ResponseEntity<?> getImageSignedURL(@Valid @ModelAttribute ImageStorageRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            CloudFileStorageResponse response = imageService.createSignedUrl(firebaseUid, request);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (IllegalArgumentException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<CloudFileStorageResponse> getImageSignedURL(@Valid @ModelAttribute ImageStorageRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        CloudFileStorageResponse response = imageService.createSignedUrl(firebaseUid, request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -58,16 +50,10 @@ public class SocialMediaController {
      * @return {@code 200} when metadata is saved
      */
     @PatchMapping("/image/upload")
-    public ResponseEntity<?> uploadImage(@Valid @ModelAttribute ProfileImageCreationRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            imageService.saveImage(firebaseUid, request);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> uploadImage(@Valid @ModelAttribute ProfileImageCreationRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        imageService.saveImage(firebaseUid, request);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -77,16 +63,10 @@ public class SocialMediaController {
      * @return {@code 200} when deletion succeeds
      */
     @DeleteMapping("/image/problem")
-    public ResponseEntity<?> removeProblemImage(@RequestParam Long climbingProblemId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            imageService.problemImageDeletion(firebaseUid, climbingProblemId);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return  new  ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> removeProblemImage(@RequestParam Long climbingProblemId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        imageService.problemImageDeletion(firebaseUid, climbingProblemId);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -96,16 +76,10 @@ public class SocialMediaController {
      * @return {@code 200} when deletion succeeds
      */
     @DeleteMapping("/image/wall")
-    public ResponseEntity<?> removeWallImage(@RequestParam Long wallSectionId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            imageService.wallSectionImageDeletion(firebaseUid, wallSectionId);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return  new  ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> removeWallImage(@RequestParam Long wallSectionId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        imageService.wallSectionImageDeletion(firebaseUid, wallSectionId);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
 }

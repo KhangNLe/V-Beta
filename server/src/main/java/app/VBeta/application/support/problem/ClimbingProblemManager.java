@@ -1,5 +1,6 @@
 package app.VBeta.application.support.problem;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.problems.ClimbingProblemCreationRequest;
 import app.VBeta.application.support.cloud.CloudStorageManager;
 import app.VBeta.domain.model.climb.*;
@@ -90,7 +91,7 @@ public class ClimbingProblemManager {
     private ClimbingGrade getClimbingGrade(GradeDefinition grade){
         Optional<ClimbingGrade> climbingGrade = climbingGradeRepository.findByGradeDefinition(grade);
         return climbingGrade.orElseThrow(() ->
-                new RuntimeException(String.format(
+                new IllegalStateException(String.format(
                                 "The assigned grade %s is not a proper. Please contact the developers for support.",
                                 grade.name()
                         )
@@ -175,7 +176,7 @@ public class ClimbingProblemManager {
     public void updateProblemImage(Long problemId, String objectFileName, String imageUrl){
         ClimbingProblem problem = getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException("Problem with id " + problemId + " does not exist");
+            throw new NotFoundException("Problem with id " + problemId + " does not exist");
         }
         String previousKey = problem.getObjectImageName();
         if (previousKey != null && !previousKey.equals(objectFileName)) {
@@ -207,7 +208,7 @@ public class ClimbingProblemManager {
     public ClimbingProblem updateProblem(Long problemId, ClimbingProblemCreationRequest update){
         ClimbingProblem problem = getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException("Problem not found or no longer active.");
+            throw new NotFoundException("Problem not found or no longer active.");
         }
         problem.setHoldColor(update.holdColor());
         problem.setProblemInfo(update.info());

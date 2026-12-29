@@ -1,5 +1,6 @@
 package app.VBeta.mvc;
 
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageResponse;
 import app.VBeta.api.dto.image.ImageTargetType;
 import app.VBeta.application.AuthorizationService;
@@ -126,7 +127,7 @@ public class SocialMediaControllerTest {
     void returns400_whenSignedUrlRequestInvalid() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
         when(imageService.createSignedUrl(eq(FIREBASE_UID), any()))
-                .thenThrow(new IllegalArgumentException("Unsupported image type"));
+                .thenThrow(new BadRequestException("Unsupported image type"));
 
         mockMvc.perform(get("/api/social/image/signed-url")
                         .param("fileName", "section-image.gif")
@@ -134,23 +135,25 @@ public class SocialMediaControllerTest {
                         .param("imageTargetType", ImageTargetType.WALL_SECTION.name())
                         .param("wallSectionId", "1"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Unsupported image type"));
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Unsupported image type"));
     }
 
     @Test
-    @DisplayName("GET /api/social/image/signed-url maps service failure to 404")
-    void returns404_whenSignedUrlServiceFails() throws Exception {
+    @DisplayName("GET /api/social/image/signed-url maps missing user to 401")
+    void returns401_whenSignedUrlServiceFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
         when(imageService.createSignedUrl(eq(FIREBASE_UID), any()))
-                .thenThrow(new RuntimeException("User not found"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("User not found"));
 
         mockMvc.perform(get("/api/social/image/signed-url")
                         .param("fileName", "section-image.webp")
                         .param("contentType", "image/webp")
                         .param("imageTargetType", ImageTargetType.WALL_SECTION.name())
                         .param("wallSectionId", "1"))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("User not found"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("User not found"));
     }
 
     @Test
@@ -167,7 +170,8 @@ public class SocialMediaControllerTest {
                         .param("imageTargetType", ImageTargetType.WALL_SECTION.name())
                         .param("wallSectionId", "1"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().string("Failed to create signed upload URL"));
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"));
     }
 
     @Test
@@ -219,10 +223,10 @@ public class SocialMediaControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH /api/social/image/upload maps service failure to 400")
-    void returns400_whenUploadImageFails() throws Exception {
+    @DisplayName("PATCH /api/social/image/upload maps ownership failure to 403")
+    void returns403_whenUploadImageFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
-        doThrow(new RuntimeException("Mismatching user ID."))
+        doThrow(new app.VBeta.api.error.ForbiddenException("Mismatching user ID."))
                 .when(imageService).saveImage(eq(FIREBASE_UID), any());
 
         mockMvc.perform(patch("/api/social/image/upload")
@@ -230,15 +234,16 @@ public class SocialMediaControllerTest {
                         .param("objectFileName", "profiles/5/avatar.png")
                         .param("imageUrl", "https://storage.googleapis.com/bucket/profiles/5/avatar.png")
                         .param("userId", "99"))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("Mismatching user ID."));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Mismatching user ID."));
     }
 
     @Test
     @DisplayName("PATCH /api/social/image/upload maps oversized image to 400")
     void returns400_whenUploadedImageExceedsSizeLimit() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
-        doThrow(new IllegalArgumentException("Uploaded image exceeds 8 MB limit"))
+        doThrow(new BadRequestException("Uploaded image exceeds 8 MB limit"))
                 .when(imageService).saveImage(eq(FIREBASE_UID), any());
 
         mockMvc.perform(patch("/api/social/image/upload")
@@ -247,7 +252,8 @@ public class SocialMediaControllerTest {
                         .param("imageUrl", "https://storage.googleapis.com/bucket/walls/1/problems/22/problem-image.jpg")
                         .param("climbingProblemId", "22"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Uploaded image exceeds 8 MB limit"));
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Uploaded image exceeds 8 MB limit"));
     }
 
     @Test
@@ -264,7 +270,8 @@ public class SocialMediaControllerTest {
                         .param("imageUrl", "https://storage.googleapis.com/bucket/walls/1/section-image.webp")
                         .param("wallSectionId", "1"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().string("Database write failed"));
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"));
     }
 
     @Test
@@ -284,13 +291,14 @@ public class SocialMediaControllerTest {
     @DisplayName("DELETE /api/social/image/problem maps service failure to 404")
     void returns404_whenDeletingProblemImageFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
-        doThrow(new RuntimeException("Climbing problem not found"))
+        doThrow(new app.VBeta.api.error.NotFoundException("Climbing problem not found"))
                 .when(imageService).problemImageDeletion(FIREBASE_UID, 999L);
 
         mockMvc.perform(delete("/api/social/image/problem")
                         .param("climbingProblemId", "999"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Climbing problem not found"));
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Climbing problem not found"));
     }
 
     @Test
@@ -304,7 +312,8 @@ public class SocialMediaControllerTest {
         mockMvc.perform(delete("/api/social/image/problem")
                         .param("climbingProblemId", "22"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().string("Storage delete failed"));
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"));
     }
 
     @Test
@@ -324,13 +333,14 @@ public class SocialMediaControllerTest {
     @DisplayName("DELETE /api/social/image/wall maps service failure to 404")
     void returns404_whenDeletingWallImageFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn(FIREBASE_UID);
-        doThrow(new RuntimeException("Wall section not found"))
+        doThrow(new app.VBeta.api.error.NotFoundException("Wall section not found"))
                 .when(imageService).wallSectionImageDeletion(FIREBASE_UID, 999L);
 
         mockMvc.perform(delete("/api/social/image/wall")
                         .param("wallSectionId", "999"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Wall section not found"));
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Wall section not found"));
     }
 
     @Test
@@ -344,18 +354,20 @@ public class SocialMediaControllerTest {
         mockMvc.perform(delete("/api/social/image/wall")
                         .param("wallSectionId", "1"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().string("Storage delete failed"));
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"));
     }
 
     @Test
     @DisplayName("DELETE /api/social/image/problem does not call service when auth fails")
     void doesNotDeleteProblemImage_whenAuthFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(delete("/api/social/image/problem")
                         .param("climbingProblemId", "22"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verify(imageService, never()).problemImageDeletion(any(), any());
     }

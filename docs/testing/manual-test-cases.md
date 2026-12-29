@@ -191,7 +191,7 @@ This document defines the manual regression checklist for validating core user f
 - Expected:
   - reply create returns `201` with `parentDiscussionId` set (UI uses `postDiscussionReply`)
   - parent author (not self) receives one unread `DISCUSSION_REPLY` row
-  - deleted parent (owner hard-delete or admin soft-delete) shows placeholder copy; new replies to it and duplicate identical replies are rejected (`404` / `400`)
+  - deleted parent (owner hard-delete or admin soft-delete) shows placeholder copy; new replies to it and duplicate identical replies are rejected with `409`
   - report and delete still work against active reply roots
 
 ### DISC-03: Suggest Perceived Grade
@@ -358,11 +358,76 @@ This document defines the manual regression checklist for validating core user f
 ### API-02: Unauthorized Access
 
 - Steps:
-  1. Call protected endpoint without token
-  2. Call with invalid/expired token
+  1. Call `GET /api/account` without a token
+  2. Call it again with an invalid/expired token
 - Expected:
-  - unauthorized responses returned
+  - both return `401` with `code: "UNAUTHORIZED"`
+  - messages are `Authentication required` and `Invalid or expired Firebase token`
   - app handles failures gracefully
+
+For API-02 through API-06, every error body must be JSON with `code`, `message`, `status`, `path`, and `timestamp`, and `status` must match the HTTP status.
+
+### API-03: Missing Resource
+
+- Steps:
+  1. As an admin, call `GET /api/report/reports?reportId=` with an id that does not exist
+- Expected:
+  - `404` with `code: "NOT_FOUND"` and message `Report not found`
+
+### API-04: Permission Denied
+
+- Steps:
+  1. As a climber, call `GET /api/accounts`
+  2. As a climber, call `GET /api/report/reports`
+- Expected:
+  - both return `403` with `code: "FORBIDDEN"`
+  - messages are `Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS` and `Role CLIMBER is not allowed to perform action VIEW_REPORTS`
+
+### API-07: Unknown URL, Wrong Method, and Wrong Content Type
+
+- Steps:
+  1. As a signed-in user, call `GET /api/does-not-exist`
+  2. As a signed-in user, call `PUT /api/account`
+  3. As a signed-in user, call `POST /api/report/create` with `Content-Type: text/plain`
+- Expected:
+  - step 1 returns `404` with `code: "NOT_FOUND"`
+  - step 2 returns `405` with `code: "METHOD_NOT_ALLOWED"` and an `Allow` header that includes `GET`
+  - step 3 returns `415` with `code: "UNSUPPORTED_MEDIA_TYPE"`
+
+### API-08: Reply After Deleting Your Own Post
+
+- Steps:
+  1. As user A, post a comment on a problem
+  2. As user B, post a comment and a beta on the same problem, then delete both
+  3. As user B, reply to user A's comment
+- Expected:
+  - the reply succeeds with `201`
+
+### API-05: Duplicate Report and Appeal
+
+- Steps:
+  1. Submit the same report twice with `POST /api/report/create`
+  2. As the owner of removed content, submit an appeal twice with `POST /api/moderate/appeal`
+- Expected:
+  - each second call returns `409` with `code: "CONFLICT"`
+  - messages are `Report already exists` and `Appeal already exists`
+
+### API-06: Invalid Payload
+
+- Steps:
+  1. Call `POST /api/report/create` with a blank `reportReason`
+  2. Call `GET /api/search/{wallSectionId}?min=V10&max=V2`
+  3. As an admin, call `GET /api/moderate/logbook?offSetPlace=0`
+- Expected:
+  - all return `400` with `code: "VALIDATION_ERROR"`
+
+## API Reliability Execution
+
+Local run on 2026-12-29 against `http://localhost:8080`:
+
+- API-02 through API-08 passed.
+- Each error body was JSON with `code`, `message`, `status`, `path`, and `timestamp`.
+- API-08 posted a comment and a beta as user B, deleted both, then replied to user A with `201`.
 
 ## Execution Notes
 

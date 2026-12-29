@@ -16,8 +16,10 @@ This strategy defines how we validate correctness, authorization behavior, and r
 - Test styles in repo:
   - application/context smoke tests
   - `@WebMvcTest` Mockito controller tests (MockMvc, filters off, mocked services) covering `/api/...` routes
+  - error envelope tests: `GlobalExceptionHandlerTest` for exception mapping, and `SecurityErrorEnvelopeTest` for 401 envelopes and CORS headers with security filters on
   - integration-style tests under `Integration_Test/*`
 - Profiles/config:
+  - `TestFirebaseIdTokenVerifier` replaces the Firebase SDK verifier in the `test` profile and rejects every token
   - `application-test.yml` uses H2 by default
   - integration tests under `Integration_Test/*` now use PostgreSQL datasource overrides aligned with runtime DB settings
 
@@ -41,6 +43,7 @@ cd server
   - async flow validation for loading/error/empty/success states
   - role/ownership gating tests for guest/climber/setter/admin experiences
   - mutation and failure-path tests for account role changes, wall actions, comments, beta upload, image upload, reports, notifications, and appeals
+  - API error parser tests in `src/api/apiError.test.js` for the JSON envelope, legacy `{error}`, plain text, empty body, and invalid JSON. `reports.test.js`, `appeals.test.js`, `moderation.test.js`, and `notifications.test.js` mock the JSON envelope.
   - pending-state and UI disablement checks for long-running actions (`Adding...`, `Deleting...`, `Submitting...`, `Uploading...`)
 
 Run command:

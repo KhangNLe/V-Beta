@@ -96,10 +96,11 @@ public class WallSectionControllerTest {
     @DisplayName("GET problem list maps missing wall to 404")
     void returns404_whenWallSectionIsMissing() throws Exception {
         when(climbingWallService.getClimbingProblemsByWallSectionId(999L))
-                .thenThrow(new RuntimeException("Wall Section with id 999 does not exist."));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Wall Section with id 999 does not exist."));
 
         mockMvc.perform(get("/api/home/wall-sections/999/problems"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
@@ -136,10 +137,10 @@ public class WallSectionControllerTest {
     }
 
     @Test
-    @DisplayName("POST wall creation maps authorization failure to 400")
-    void returns400_whenCreateWallIsUnauthorized() throws Exception {
+    @DisplayName("POST wall creation maps authorization failure to 403")
+    void returns403_whenCreateWallIsUnauthorized() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("climberUid");
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action CREATE_WALL"))
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action CREATE_WALL"))
                 .when(authorizationService).authorize("climberUid", ActionDefinition.CREATE_WALL);
 
         WallSectionCreationRequest request = new WallSectionCreationRequest(
@@ -148,7 +149,8 @@ public class WallSectionControllerTest {
         mockMvc.perform(post("/api/home/wall-section/creation")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         verify(climbingWallService, never()).createNewWallSection(any());
     }

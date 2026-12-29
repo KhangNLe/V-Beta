@@ -39,46 +39,31 @@ public class EvenNotificationController {
      * Returns unread inbox items for the authenticated user.
      * <p>
      * On success the response is {@code 200} with an array of
-     * {@link QuickNotificationDTO}. {@code RuntimeException} is mapped to
-     * {@code 401} (missing auth or missing account).
+     * {@link QuickNotificationDTO}.
      *
      * @return unread notification DTOs (empty list when the inbox is empty)
      */
     @GetMapping("/short")
-    public ResponseEntity<?> getUserNotifications(){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            List<QuickNotificationDTO> response = notificationService.getQuickNotifications(firebaseUid);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch  (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.UNAUTHORIZED);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<List<QuickNotificationDTO>> getUserNotifications(){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        List<QuickNotificationDTO> response = notificationService.getQuickNotifications(firebaseUid);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
      * Marks one of the authenticated user's notifications as read.
      * <p>
      * On success the response is {@code 200} with an empty body, including when
-     * the row was already read. {@code RuntimeException} is mapped to {@code 404}
-     * (missing auth, missing account, unknown id, or another user's notification).
-     * Missing {@code notificationId} is {@code 400} from Spring.
+     * the row was already read. Missing {@code notificationId} is {@code 400} from Spring.
      *
      * @param notificationId inbox row owned by the caller
      * @return empty {@code 200} on success
      */
     @PatchMapping("/short")
-    public ResponseEntity<?> updateNotificationToRead(@RequestParam() Long notificationId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            notificationService.updateNotificationToRead(firebaseUid, notificationId);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> updateNotificationToRead(@RequestParam() Long notificationId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        notificationService.updateNotificationToRead(firebaseUid, notificationId);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -89,24 +74,16 @@ public class EvenNotificationController {
      * The payload is the same {@link QuickNotificationDTO} shape as
      * {@code GET /short} and does not include {@code readAt}.
      * On success the response is {@code 200} with an array (empty when the
-     * page has no rows). {@code RuntimeException} is mapped to {@code 404}
-     * (missing auth or missing account). Non-numeric {@code offset} is
-     * {@code 400} from Spring.
+     * page has no rows). Non-numeric {@code offset} is {@code 400} from Spring.
      *
      * @param offset 1-based page number (default {@code 1})
      * @return paged notification DTOs for the caller
      */
     @GetMapping("/all")
-    public ResponseEntity<?> getAllQuickNotifications(@RequestParam(defaultValue = "1") Integer offset){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            return new  ResponseEntity<>(
-                    notificationService.getAllQuickNotifications(firebaseUid, offset), HttpStatus.OK
-            );
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<List<QuickNotificationDTO>> getAllQuickNotifications(@RequestParam(defaultValue = "1") Integer offset){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        return new  ResponseEntity<>(
+                notificationService.getAllQuickNotifications(firebaseUid, offset), HttpStatus.OK
+        );
     }
 }

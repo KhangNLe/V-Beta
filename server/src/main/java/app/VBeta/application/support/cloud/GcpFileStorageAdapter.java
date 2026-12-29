@@ -1,5 +1,7 @@
 package app.VBeta.application.support.cloud;
 
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.BadRequestException;
 import com.google.cloud.storage.*;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
@@ -77,7 +79,7 @@ public class GcpFileStorageAdapter implements VideoStoragePort {
         Blob blob = storage.get(bucketName, fileName);
 
         if (blob == null){
-            throw new RuntimeException(String.format("Unable to find file %s inside the cloud storage. The object may already be deleted.",
+            throw new NotFoundException(String.format("Unable to find file %s inside the cloud storage. The object may already be deleted.",
                             fileName)
             );
         }
@@ -88,23 +90,23 @@ public class GcpFileStorageAdapter implements VideoStoragePort {
 
     public void assertImageObjectWithinSizeLimit(String objectFileName){
         if (objectFileName == null || objectFileName.isEmpty()){
-            throw new IllegalArgumentException("Object file name cannot be null or empty");
+            throw new BadRequestException("Object file name cannot be null or empty");
         }
 
         Blob blob = storage.get(publicBucketName, objectFileName,
                 Storage.BlobGetOption.fields(Storage.BlobField.SIZE, Storage.BlobField.CONTENT_TYPE));
 
         if (blob == null){
-            throw new IllegalArgumentException("Uploaded image not found in storage");
+            throw new BadRequestException("Uploaded image not found in storage");
         }
 
         long size = blob.getSize();
         if (size <= 0){
             storage.delete(blob.getBlobId());
-            throw new IllegalArgumentException("Uploaded image is empty");
+            throw new BadRequestException("Uploaded image is empty");
         } else if (size > MAX_IMAGE_BYTES){
             storage.delete(blob.getBlobId());
-            throw new IllegalArgumentException("Uploaded image exceeds 8 MB limit");
+            throw new BadRequestException("Uploaded image exceeds 8 MB limit");
         }
 
         grantPublicRead(blob);

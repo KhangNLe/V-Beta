@@ -51,7 +51,7 @@ public class EventsManager {
         return eventsRepository.save(Events.builder()
                 .eventType(
                         eventTypeRepository.findByEventTypeName(EventTypeName.REPORT_CREATED)
-                                .orElseThrow(() -> new RuntimeException("REPORT_CREATED event type is missing"))
+                                .orElseThrow(() -> new IllegalStateException("REPORT_CREATED event type is missing"))
                 )
                 .actorUser(report.getReporter())
                 .targetType(EventTargetType.REPORT)
@@ -74,7 +74,7 @@ public class EventsManager {
         return eventsRepository.save(Events.builder()
                 .eventType(
                         eventTypeRepository.findByEventTypeName(EventTypeName.APPEAL_SUBMITTED)
-                                .orElseThrow(() -> new RuntimeException("APPEAL_SUBMITTED event type is missing"))
+                                .orElseThrow(() -> new IllegalStateException("APPEAL_SUBMITTED event type is missing"))
                 )
                 .actorUser(appealUser)
                 .targetType(EventTargetType.REPORT)
@@ -129,7 +129,7 @@ public class EventsManager {
 
     private EventType getEventType(EventTypeName eventTypeName){
         return eventTypeRepository.findByEventTypeName(eventTypeName)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new IllegalStateException(
                         String.format("%s event type does not exist", eventTypeName)));
     }
 }

@@ -62,12 +62,34 @@ describe("moderation logbook API", () => {
   });
 
   it("maps missing permission to access denied", async () => {
-    global.fetch.mockResolvedValue(jsonResponse("missing", 404));
+    global.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          code: "FORBIDDEN",
+          message: "Role CLIMBER is not allowed to perform action VIEW_MODERATION_LOGS",
+          status: 403,
+          path: "/api/moderate/logbook",
+          timestamp: "2026-12-28T17:43:00Z",
+        },
+        403,
+      ),
+    );
     await expect(fetchLogbook(user)).rejects.toThrow("Access denied.");
   });
 
   it("maps missing moderationId detail to not found", async () => {
-    global.fetch.mockResolvedValue(jsonResponse("Moderation not found", 404));
+    global.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          code: "NOT_FOUND",
+          message: "Moderation not found",
+          status: 404,
+          path: "/api/moderate/logbook",
+          timestamp: "2026-12-28T17:43:00Z",
+        },
+        404,
+      ),
+    );
     await expect(fetchLogbook(user, { moderationId: 99 })).rejects.toThrow(
       "Moderation not found",
     );

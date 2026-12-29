@@ -1,6 +1,5 @@
 package app.VBeta.mvc;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -24,7 +23,6 @@ import app.VBeta.application.AuthorizationService;
 import app.VBeta.controller.AccountController;
 import app.VBeta.domain.model.actions.ActionDefinition;
 import app.VBeta.domain.model.actions.RoleType;
-import jakarta.servlet.ServletException;
 import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +35,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.Mockito;
 
 @WebMvcTest(controllers = AccountController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -59,6 +58,7 @@ class AccountControllerTest {
     @AfterEach
     void clearSecurity() {
         SecurityContextHolder.clearContext();
+        Mockito.reset(accountService, authorizationService);
     }
     
 
@@ -89,17 +89,15 @@ class AccountControllerTest {
         when(accountService.loginAccount(anyString(), anyString(), anyString()))
                 .thenThrow(new IllegalStateException("Test exception here"));
 
-        Exception ex = assertThrows(
-                Exception.class,
-                () -> mockMvc.perform(
+        mockMvc.perform(
                         post("/api/accounts/session")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(req))));
-
-        assertInstanceOf(ServletException.class, ex);
-        assertNotNull(ex.getCause());
-        assertInstanceOf(IllegalStateException.class, ex.getCause());
-        assertEquals("Test exception here", ex.getCause().getMessage());
+                                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.path").value("/api/accounts/session"));
     }
 
     @Test
@@ -138,15 +136,17 @@ class AccountControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH role maps authorization failure to 404")
-    void returns404_whenRoleChangeUnauthorized() throws Exception {
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action CHANGE_ROLE"))
+    @DisplayName("PATCH role maps authorization failure to 403")
+    void returns403_whenRoleChangeUnauthorized() throws Exception {
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action CHANGE_ROLE"))
                 .when(authorizationService).authorizeCurrentUser(ActionDefinition.CHANGE_ROLE);
 
         mockMvc.perform(patch("/api/accounts/7/role")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new AccountRoleChangeRequest(RoleType.SETTER))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Role CLIMBER is not allowed to perform action CHANGE_ROLE"));
 
         verify(accountService, never()).changeUserRole(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
     }
@@ -166,13 +166,14 @@ class AccountControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/accounts maps authorization failure to 404")
-    void returns404_whenListingAccountsUnauthorized() throws Exception {
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS"))
+    @DisplayName("GET /api/accounts maps authorization failure to 403")
+    void returns403_whenListingAccountsUnauthorized() throws Exception {
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS"))
                 .when(authorizationService).authorizeCurrentUser(ActionDefinition.VIEW_ACCOUNTS);
 
         mockMvc.perform(get("/api/accounts"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         verify(accountService, never()).getAllAccounts();
     }

@@ -12,6 +12,7 @@ import app.VBeta.api.dto.moderation.ModerationRequest;
 import app.VBeta.api.dto.moderation.OwnerDeletionNoticeDTO;
 import app.VBeta.api.dto.report.ReportDTO;
 import app.VBeta.api.dto.report.ReportUserDTO;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.application.AppealService;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.application.ModerationService;
@@ -139,7 +140,7 @@ public class ModerationControllerTest {
     @DisplayName("POST /api/moderation/report with 404 from unauthorize user")
     void returns404_whenAuthenticatedAdminModerateAReportNotFound() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenThrow(
-                new RuntimeException("Missing or invalid authentication token")
+                new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token")
         );
 
         ModerationRequest request = new ModerationRequest(
@@ -151,7 +152,8 @@ public class ModerationControllerTest {
         mockMvc.perform(post("/api/moderate/report")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
@@ -239,24 +241,28 @@ public class ModerationControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/moderation/logbook return 404 when missing authentication token")
-    void returns404_whenMissingAuthenticationToken() throws Exception {
-        when(authorizationService.getAuthenticatedFirebaseUid()).thenThrow(RuntimeException.class);
+    @DisplayName("GET /api/moderation/logbook return 401 when missing authentication token")
+    void returns401_whenMissingAuthenticationToken() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid())
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/moderate/logbook"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verify(authorizationService, times(1)).getAuthenticatedFirebaseUid();
         verifyNoInteractions(moderationService);
     }
 
     @Test
-    @DisplayName("GET /api/moderation/logbook?moderationId= returns 404 when missing authentication token")
-    void returns404_whenMissingAuthToken() throws Exception {
-        when(authorizationService.getAuthenticatedFirebaseUid()).thenThrow(RuntimeException.class);
+    @DisplayName("GET /api/moderation/logbook?moderationId= returns 401 when missing authentication token")
+    void returns401_whenMissingAuthToken() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid())
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/moderate/logbook").param("moderationId", "1"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verify(authorizationService, times(1)).getAuthenticatedFirebaseUid();
         verifyNoInteractions(moderationService);
@@ -267,10 +273,11 @@ public class ModerationControllerTest {
     void returns404_whenProvideWrongModerationId() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
         when(moderationService.getModerationLog("testFirebaseUid3", 1L))
-                .thenThrow(RuntimeException.class);
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Moderation not found"));
 
         mockMvc.perform(get("/api/moderate/logbook").param("moderationId", "1"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
         verify(authorizationService, times(1)).getAuthenticatedFirebaseUid();
         verify(moderationService, times(1)).getModerationLog("testFirebaseUid3", 1L);
@@ -377,7 +384,7 @@ public class ModerationControllerTest {
     @DisplayName("POST /api/moderate/appeal returns 404 when the service rejects the appeal")
     void returns404_whenAppealCreateFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
-        doThrow(new RuntimeException("Appeal is not allowed")).when(appealService)
+        doThrow(new app.VBeta.api.error.ForbiddenException("Appeal is not allowed")).when(appealService)
                 .createAppeal(org.mockito.ArgumentMatchers.any(AppealRequest.class),
                         org.mockito.ArgumentMatchers.eq("testFirebaseUid"));
 
@@ -386,7 +393,8 @@ public class ModerationControllerTest {
         mockMvc.perform(post("/api/moderate/appeal")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
@@ -466,12 +474,14 @@ public class ModerationControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/moderate/appeal returns 404 when missing authentication token")
-    void returns404_whenAppealQueueMissingAuth() throws Exception {
-        when(authorizationService.getAuthenticatedFirebaseUid()).thenThrow(RuntimeException.class);
+    @DisplayName("GET /api/moderate/appeal returns 401 when missing authentication token")
+    void returns401_whenAppealQueueMissingAuth() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid())
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/moderate/appeal"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(appealService);
     }
@@ -481,10 +491,11 @@ public class ModerationControllerTest {
     void returns404_whenAppealIdIsUnknown() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
         when(appealService.getUserAppeal(7L, "testFirebaseUid3"))
-                .thenThrow(new RuntimeException("Appeal not found"));
+                .thenThrow(new app.VBeta.api.error.NotFoundException("Appeal not found"));
 
         mockMvc.perform(get("/api/moderate/appeal").param("appealId", "7"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
         verify(appealService, times(1)).getUserAppeal(7L, "testFirebaseUid3");
         verify(appealService, times(0)).getAppeals("testFirebaseUid3");
@@ -559,21 +570,24 @@ public class ModerationControllerTest {
     @Test
     @DisplayName("PATCH /api/moderate/appeal returns 400 when status is OPEN")
     void returns400_whenAppealDecisionStatusIsOpen() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
+        doThrow(new BadRequestException("Invalid update appeal status: OPEN"))
+                .when(appealService)
+                .moderateAppeal(any(ModerateAppealRequest.class), eq("testFirebaseUid3"));
+
         mockMvc.perform(patch("/api/moderate/appeal")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"appealId":7,"appealStatus":"OPEN","adminReason":"Not a decision."}
                                 """))
                 .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(appealService);
     }
 
     @Test
     @DisplayName("PATCH /api/moderate/appeal returns 404 when the service rejects the decision")
     void returns404_whenAppealDecisionFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
-        doThrow(new RuntimeException("Appeal not found")).when(appealService)
+        doThrow(new app.VBeta.api.error.NotFoundException("Appeal not found")).when(appealService)
                 .moderateAppeal(org.mockito.ArgumentMatchers.any(ModerateAppealRequest.class),
                         org.mockito.ArgumentMatchers.eq("testFirebaseUid3"));
 
@@ -587,18 +601,34 @@ public class ModerationControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH /api/moderate/appeal returns 404 when missing authentication token")
-    void returns404_whenAppealDecisionMissingAuth() throws Exception {
-        when(authorizationService.getAuthenticatedFirebaseUid()).thenThrow(RuntimeException.class);
-
+    @DisplayName("PATCH /api/moderate/appeal returns 401 when missing authentication token")
+    void returns401_whenAppealDecisionMissingAuth() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid())
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
         ModerateAppealRequest request = new ModerateAppealRequest(
                 7L, AppealStatus.DENIED, "Removal stands.");
 
         mockMvc.perform(patch("/api/moderate/appeal")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(appealService);
+    }
+
+    @Test
+    @DisplayName("GET /api/moderate/logbook returns 400 envelope when offSetPlace is invalid")
+    void returns400_whenLogbookOffsetIsInvalid() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid3");
+
+        mockMvc.perform(get("/api/moderate/logbook").param("offSetPlace", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("offSetPlace must be greater than 0"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.path").value("/api/moderate/logbook"));
+
+        verifyNoInteractions(moderationService);
     }
 }

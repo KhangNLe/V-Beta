@@ -1,5 +1,6 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.*;
 import app.VBeta.api.dto.moderation.AppealDTO;
 import app.VBeta.api.dto.moderation.AppealPayload;
 import app.VBeta.api.dto.moderation.AppealRequest;
@@ -97,12 +98,12 @@ public class AppealService {
     public void createAppeal(AppealRequest appealRequest, String firebaseUid) {
         UserAccount appealUser = userAccountManager.findUserAccount(firebaseUid);
         if (appealUser == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
 
         Report report = reportManager.findById(appealRequest.reportId());
         if (!appealManager.isFirstAppeal(report)) {
-            throw new RuntimeException("Appeal already exists");
+            throw new ConflictException("Appeal already exists");
         }
 
         validateAppealEligibility(report, appealUser);
@@ -127,11 +128,11 @@ public class AppealService {
     public OwnerDeletionNoticeDTO getOwnerDeletionNotice(Long reportId, String firebaseUid) {
         UserAccount caller = userAccountManager.findUserAccount(firebaseUid);
         if (caller == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         Report report = reportManager.findById(reportId);
         if (!isDiscussionOwner(report, caller) || !isRemovalOrAppealStatus(report)) {
-            throw new RuntimeException("Appeal is not allowed");
+            throw new ForbiddenException("Appeal is not allowed");
         }
         Appeal appeal = appealManager.findByReport(report).orElse(null);
         boolean canAppeal = report.getReportStatus() == ReportStatus.CONTENT_REMOVED && appeal == null;
@@ -163,9 +164,9 @@ public class AppealService {
     public AppealPayload getUserAppeal(Long appealId, String firebaseUid) {
         UserAccount admin = requireAppealViewer(firebaseUid);
         Appeal appeal = appealManager.findById(appealId)
-                .orElseThrow(() -> new RuntimeException("Appeal not found"));
+                .orElseThrow(() -> new NotFoundException("Appeal not found"));
         if (isHiddenFromViewer(appeal, admin)) {
-            throw new RuntimeException("Appeal not found");
+            throw new NotFoundException("Appeal not found");
         }
         return toPayload(List.of(appeal));
     }
@@ -186,9 +187,9 @@ public class AppealService {
         UserAccount admin = requireAppealViewer(firebaseUid);
         Report report = reportManager.findById(reportId);
         Appeal appeal = appealManager.findByReport(report)
-                .orElseThrow(() -> new RuntimeException("Appeal not found"));
+                .orElseThrow(() -> new NotFoundException("Appeal not found"));
         if (isHiddenFromViewer(appeal, admin)) {
-            throw new RuntimeException("Appeal not found");
+            throw new NotFoundException("Appeal not found");
         }
         return toPayload(List.of(appeal));
     }
@@ -226,16 +227,21 @@ public class AppealService {
      *         appeal is missing/hidden, or the appeal is not {@code OPEN}
      */
     public void moderateAppeal(ModerateAppealRequest moderateAppealRequest, String firebaseUid) {
+        if (moderateAppealRequest.appealStatus().equals(AppealStatus.OPEN)){
+            throw new BadRequestException("Invalid update appeal status: " + moderateAppealRequest.appealStatus());
+        }
+
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
+
         authorizationService.authorize(admin, ActionDefinition.MODERATE_APPEAL);
 
         Appeal appeal = appealManager.findById(moderateAppealRequest.appealId())
-                .orElseThrow(() -> new RuntimeException("Appeal not found"));
-        if (isHiddenFromViewer(appeal, admin) || appeal.getAppealStatus() != AppealStatus.OPEN) {
-            throw new RuntimeException("Appeal not found");
+                .orElseThrow(() -> new NotFoundException("Appeal not found"));
+        if (isHiddenFromViewer(appeal, admin) || !appeal.getAppealStatus().equals(AppealStatus.OPEN)) {
+            throw new NotFoundException("Appeal not found");
         }
 
         appeal.setAppealStatus(moderateAppealRequest.appealStatus());
@@ -285,7 +291,7 @@ public class AppealService {
     private UserAccount requireAppealViewer(String firebaseUid) {
         UserAccount admin = userAccountManager.findUserAccount(firebaseUid);
         if (admin == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         authorizationService.authorize(admin, ActionDefinition.VIEW_APPEALS);
         return admin;
@@ -305,7 +311,7 @@ public class AppealService {
                 || report.getDiscussion() == null
                 || report.getDiscussion().getUserAccount() == null
                 || !report.getDiscussion().getUserAccount().getId().equals(appealUser.getId())) {
-            throw new RuntimeException("Appeal is not allowed");
+            throw new ForbiddenException("Appeal is not allowed");
         }
     }
 

@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/app/envExports";
+import { readApiError } from "./apiError";
 
 export const REPORT_CATEGORIES = [
   { value: "INAPPROPRIATE_CONTENT", label: "Inappropriate content" },
@@ -16,23 +17,6 @@ export const REPORT_RESOLVE_DECISIONS = {
   DISMISS: "REPORT_DISMISSED",
   REMOVE: "CONTENT_REMOVED",
 };
-
-/**
- * @param {Response} response
- * @param {string} fallback
- */
-async function readErrorDetail(response, fallback) {
-  let detail = fallback;
-  try {
-    const text = await response.text();
-    if (text && text.trim()) {
-      detail = text.trim().slice(0, 200);
-    }
-  } catch {
-    // ignore body parse failures
-  }
-  return detail;
-}
 
 /**
  * Submit a content report for the authenticated user.
@@ -62,16 +46,9 @@ export async function createContentReport(user, payload) {
   });
 
   if (!response.ok) {
-    let detail = `Failed to submit report: ${response.status}`;
-    try {
-      const text = await response.text();
-      if (text && text.trim()) {
-        detail = text.trim().slice(0, 200);
-      }
-    } catch {
-      // ignore body parse failures
-    }
-    throw new Error(detail);
+    throw new Error(
+      await readApiError(response, `Failed to submit report: ${response.status}`),
+    );
   }
 }
 
@@ -94,15 +71,13 @@ export async function fetchReportQueue(user, reportId) {
 
   if (!response.ok) {
     if (reportId != null && response.status === 404) {
-      throw new Error(
-        await readErrorDetail(response, "Report not found"),
-      );
+      throw new Error(await readApiError(response, "Report not found"));
     }
     if (response.status === 401 || response.status === 403 || response.status === 404) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, `Failed to load reports: ${response.status}`),
+      await readApiError(response, `Failed to load reports: ${response.status}`),
     );
   }
 
@@ -141,7 +116,7 @@ export async function resolveReports(user, payload) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, `Failed to resolve report: ${response.status}`),
+      await readApiError(response, `Failed to resolve report: ${response.status}`),
     );
   }
 }

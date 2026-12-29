@@ -1,6 +1,7 @@
 package app.VBeta.controller;
 
 import app.VBeta.api.dto.moderation.*;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.application.AppealService;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.application.ModerationService;
@@ -50,24 +51,16 @@ public class ModerationController {
      * Applies a dismiss or content-removed decision to each eligible report id.
      * <p>
      * On success the response is {@code 200} with an empty body, including when
-     * every id was skipped. {@code RuntimeException} is mapped to {@code 404}
-     * (missing account, missing {@code MODERATE_REPORT}, or unsupported appeal
-     * decision). Bean validation failures still return {@code 400}.
+     * every id was skipped. Bean validation failures return {@code 400}.
      *
      * @param moderationRequest report ids, decision, and required admin notes
      * @return empty {@code 200} on success
      */
     @PostMapping("/report")
-    public ResponseEntity<?> moderateReport(@Valid @RequestBody ModerationRequest moderationRequest) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            moderationService.createModerationForReportQueue(moderationRequest, firebaseUid);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> moderateReport(@Valid @RequestBody ModerationRequest moderationRequest) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        moderationService.createModerationForReportQueue(moderationRequest, firebaseUid);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -76,33 +69,26 @@ public class ModerationController {
      * With {@code moderationId}, the response is that one row. Without it, the
      * response is a page of 25 rows newest-first ({@code offSetPlace} is 1-based;
      * page {@code n} skips {@code 25 × (n - 1)} rows). {@code offSetPlace <= 0}
-     * is {@code 400}. {@code RuntimeException} is mapped to {@code 404}
-     * (missing account, missing {@code VIEW_MODERATION_LOGS}, or unknown id).
+     * is {@code 400}.
      *
      * @param moderationId optional logbook row id
      * @param offSetPlace 1-based page when listing (default {@code 1})
      * @return {@link ModerationPayload}; empty {@code moderationLogs} when the page has no rows
      */
     @GetMapping("/logbook")
-    public ResponseEntity<?> getLogbook(@RequestParam(required = false) Long moderationId,
+    public ResponseEntity<ModerationPayload> getLogbook(@RequestParam(required = false) Long moderationId,
                                         @RequestParam(defaultValue = "1") int offSetPlace) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            if (offSetPlace <= 0){
-                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-            }
-            ModerationPayload payload;
-            if (moderationId != null) {
-                payload = moderationService.getModerationLog(firebaseUid, moderationId);
-            } else {
-                payload = moderationService.getLogbook(firebaseUid, offSetPlace);
-            }
-            return new ResponseEntity<>(payload, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return  new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        if (offSetPlace <= 0){
+            throw new BadRequestException("offSetPlace must be greater than 0");
         }
+        ModerationPayload payload;
+        if (moderationId != null) {
+            payload = moderationService.getModerationLog(firebaseUid, moderationId);
+        } else {
+            payload = moderationService.getLogbook(firebaseUid, offSetPlace);
+        }
+        return new ResponseEntity<>(payload, HttpStatus.OK);
     }
 
     /**
@@ -110,46 +96,31 @@ public class ModerationController {
      * caller owns.
      * <p>
      * On success the response is {@code 201} with an empty body.
-     * {@code RuntimeException} is mapped to {@code 404} (missing account,
-     * ineligible report, or an appeal already exists). Bean validation
-     * failures still return {@code 400}.
+     * Bean validation failures return {@code 400}.
      *
      * @param appealRequest report id and owner reason
      * @return empty {@code 201} on success
      */
     @PostMapping("/appeal")
-    public ResponseEntity<?> createUserAppeal(@Valid @RequestBody AppealRequest appealRequest) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            appealService.createAppeal(appealRequest, firebaseUid);
-            return new ResponseEntity<>(HttpStatus.CREATED);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> createUserAppeal(@Valid @RequestBody AppealRequest appealRequest) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        appealService.createAppeal(appealRequest, firebaseUid);
+        return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
     /**
      * Returns the owner deletion notice for one report.
      * <p>
      * Authenticated only. The caller must own the removed discussion.
-     * {@code RuntimeException} is mapped to {@code 404}.
      *
      * @param reportId report named in {@code /appeals?reportId=}
      * @return {@link OwnerDeletionNoticeDTO}
      */
     @GetMapping("/appeal/notice")
-    public ResponseEntity<?> getOwnerDeletionNotice(@RequestParam Long reportId) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            OwnerDeletionNoticeDTO notice = appealService.getOwnerDeletionNotice(reportId, firebaseUid);
-            return new ResponseEntity<>(notice, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<OwnerDeletionNoticeDTO> getOwnerDeletionNotice(@RequestParam Long reportId) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        OwnerDeletionNoticeDTO notice = appealService.getOwnerDeletionNotice(reportId, firebaseUid);
+        return new ResponseEntity<>(notice, HttpStatus.OK);
     }
 
     /**
@@ -159,55 +130,40 @@ public class ModerationController {
      * and no {@code appealId}, the response is the appeal for that report.
      * Without either, the response is OPEN appeals newest-first. Appeals filed
      * by the viewing admin are omitted (empty list) or treated as missing
-     * ({@code 404} for get-by-id/report). {@code RuntimeException} is mapped to
-     * {@code 404} (missing account, missing {@code VIEW_APPEALS}, or unknown id).
+     * ({@code 404} for get-by-id/report).
      *
      * @param appealId optional appeal id
      * @param reportId optional report id
      * @return {@link AppealPayload}; empty {@code appeals} when the queue has no rows
      */
     @GetMapping("/appeal")
-    public ResponseEntity<?> getUserAppeal(@RequestParam(required = false) Long appealId,
-                                           @RequestParam(required = false) Long reportId) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            AppealPayload payload;
-            if (appealId != null) {
-                payload = appealService.getUserAppeal(appealId, firebaseUid);
-            } else if (reportId != null) {
-                payload = appealService.getAppealByReport(reportId, firebaseUid);
-            } else {
-                payload = appealService.getAppeals(firebaseUid);
-            }
-            return new ResponseEntity<>(payload, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+    public ResponseEntity<AppealPayload> getUserAppeal(@RequestParam(required = false) Long appealId,
+                                       @RequestParam(required = false) Long reportId) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        AppealPayload payload;
+        if (appealId != null) {
+            payload = appealService.getUserAppeal(appealId, firebaseUid);
+        } else if (reportId != null) {
+            payload = appealService.getAppealByReport(reportId, firebaseUid);
+        } else {
+            payload = appealService.getAppeals(firebaseUid);
         }
+        return new ResponseEntity<>(payload, HttpStatus.OK);
     }
 
     /**
      * Applies an approve or deny decision to one OPEN appeal.
      * <p>
      * On success the response is {@code 200} with an empty body.
-     * {@code RuntimeException} is mapped to {@code 404} (missing account,
-     * missing {@code MODERATE_APPEAL}, unknown/hidden id, or a non-OPEN appeal).
-     * Bean validation failures still return {@code 400}.
+     * Bean validation failures return {@code 400}.
      *
      * @param moderateAppealRequest appeal id, {@code APPROVED} or {@code DENIED}, and admin notes
      * @return empty {@code 200} on success
      */
     @PatchMapping("/appeal")
-    public ResponseEntity<?> moderateAppeal(@Valid @RequestBody ModerateAppealRequest moderateAppealRequest) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            appealService.moderateAppeal(moderateAppealRequest, firebaseUid);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> moderateAppeal(@Valid @RequestBody ModerateAppealRequest moderateAppealRequest) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        appealService.moderateAppeal(moderateAppealRequest, firebaseUid);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 }

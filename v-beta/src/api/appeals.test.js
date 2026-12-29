@@ -66,7 +66,18 @@ describe("appeals API", () => {
   });
 
   it("maps duplicate create to the API error text", async () => {
-    global.fetch.mockResolvedValue(jsonResponse("Appeal already exists", 404));
+    global.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          code: "CONFLICT",
+          message: "Appeal already exists",
+          status: 409,
+          path: "/api/moderate/appeal",
+          timestamp: "2026-12-28T17:43:00Z",
+        },
+        409,
+      ),
+    );
     await expect(
       createAppeal(user, { reportId: 11, appealReason: "Please restore." }),
     ).rejects.toThrow("Appeal already exists");

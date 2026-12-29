@@ -1,5 +1,9 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.BadRequestException;
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.ConflictException;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
 import app.VBeta.application.support.account.UserAccountManager;
 import app.VBeta.application.support.discussion.ClimbingProblemDiscussionManager;
@@ -78,7 +82,7 @@ public class DiscussionReplyService {
         UserDiscussionData reply;
         if (request.commentInfo() == null){
             if (request.objectFileName() == null || request.videoURL() == null){
-                throw new IllegalArgumentException("Missing require field for request");
+                throw new BadRequestException("Missing require field for request");
             }
             reply = climbingProblemDiscussionManager.storeReplySolutionBeta(author, problem, request.objectFileName(),
                     request.videoURL(), parentRoot);
@@ -87,7 +91,7 @@ public class DiscussionReplyService {
         } else {
             if ((request.objectFileName() == null && request.videoURL() != null) ||
                     (request.objectFileName() != null && request.videoURL() == null)) {
-                throw new IllegalArgumentException("Missing require field for request");
+                throw new BadRequestException("Missing require field for request");
             }
             reply = climbingProblemDiscussionManager.storeReplyComment(author, problem, request.commentInfo(),
                     parentRoot);
@@ -104,7 +108,7 @@ public class DiscussionReplyService {
     private UserAccount getUserAccount(String firebaseUid){
         UserAccount user =  userAccountManager.findUserAccount(firebaseUid);
         if (user == null){
-            throw new RuntimeException("Unknown firebaseUid");
+            throw new UnauthorizedException("Unknown firebaseUid");
         }
         return user;
     }
@@ -112,7 +116,7 @@ public class DiscussionReplyService {
     private ClimbingProblem getActiveProblem(Long problemId){
         ClimbingProblem problem = climbingProblemManager.getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException("Problem not found or may have been archive.");
+            throw new NotFoundException("Problem not found or may have been archive.");
         }
         return problem;
     }
@@ -120,7 +124,7 @@ public class DiscussionReplyService {
     private DiscussionRoot findParentDiscussionRoot(Long discussionId){
         DiscussionRoot root = discussionRootManager.findDiscussionRootById(discussionId);
         if (root.getDeletedAt() != null){
-            throw new RuntimeException("Cannot reply to an already deleted thread.");
+            throw new ConflictException("Cannot reply to an already deleted thread.");
         }
         return root;
     }
@@ -139,7 +143,7 @@ public class DiscussionReplyService {
                 parentProblem != null && problem != null && Objects.equals(parentProblem.getId(), problem.getId());
 
         if (!authorMatches || !problemMatches) {
-            throw new IllegalArgumentException("Mismatching information.");
+            throw new BadRequestException("Mismatching information.");
         }
     }
 
@@ -148,6 +152,9 @@ public class DiscussionReplyService {
         List<DiscussionRoot> discussions = discussionRootManager.findDiscussionRootByUserAndProblem(user, problem);
         UserDiscussionData data;
         for (DiscussionRoot discussion : discussions){
+            if (discussion.getDeletedAt() != null) {
+                continue;
+            }
             data = discussionRootManager.getUserDiscussionData(discussion);
             if (data.parentDiscussionId() != null && data.parentDiscussionId().equals(request.parentDiscussionId())){
                 boolean isCommentDuplicate = data.comment() != null && data.comment().equals(request.commentInfo());
@@ -155,7 +162,7 @@ public class DiscussionReplyService {
 
                 if ((isCommentDuplicate && isBetaDuplicate) || (request.commentInfo() == null && isBetaDuplicate) ||
                         (request.videoURL() == null && isCommentDuplicate)){
-                    throw new IllegalArgumentException("Duplicate discussion found.");
+                    throw new ConflictException("Duplicate discussion found.");
                 }
             }
         }

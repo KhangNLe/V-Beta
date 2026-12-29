@@ -38,21 +38,15 @@ public class ContentReportController {
     /**
      * Creates a new content report for the authenticated user.
      * <p>
-     * On success the response is {@code 201} with an empty body.
+     * On success the response is {@code 200} with an empty body.
      *
      * @param request report target, category, and reason payload
      */
     @PostMapping("/create")
-    public ResponseEntity<?> createContentReport(@Valid @RequestBody ReportRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            reportService.createNewReport(request, firebaseUid);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> createContentReport(@Valid @RequestBody ReportRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        reportService.createNewReport(request, firebaseUid);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -64,27 +58,19 @@ public class ContentReportController {
      * Ranking uses {@code queueScore = Σ (category weight × report count)}.
      * <p>
      * On success the response is {@code 200} with a {@link ReportsPayload}.
-     * {@code RuntimeException} is mapped to {@code 404} (including missing reports
-     * and missing {@code VIEW_REPORTS} permission).
      *
      * @param reportId optional report id for a single-case detail lookup
      * @return ranked queue or one case; empty {@code reports} when nothing is visible
      */
     @GetMapping("/reports")
-    public ResponseEntity<?> getReports(@RequestParam(required = false) Long reportId){
-        try{
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            ReportsPayload reports;
-            if (reportId == null){
-                reports = reportService.getReportQueue(firebaseUid);
-            } else {
-                reports = reportService.getReport(firebaseUid, reportId);
-            }
-            return new ResponseEntity<>(reports, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+    public ResponseEntity<ReportsPayload> getReports(@RequestParam(required = false) Long reportId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        ReportsPayload reports;
+        if (reportId == null){
+            reports = reportService.getReportQueue(firebaseUid);
+        } else {
+            reports = reportService.getReport(firebaseUid, reportId);
         }
+        return new ResponseEntity<>(reports, HttpStatus.OK);
     }
 }

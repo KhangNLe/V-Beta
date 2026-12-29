@@ -1,5 +1,7 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.account.UserAccountDTO;
 import app.VBeta.application.support.account.AccountDeletionManager;
 import app.VBeta.application.support.account.UserAccountManager;
@@ -72,7 +74,7 @@ public class AccountService {
     public void deleteAccount(String firebaseUid){
         UserAccount account = userAccountManager.findUserAccount(firebaseUid);
         if (account == null){
-            throw new RuntimeException("The request account is currently does not exist within the database.");
+            throw new NotFoundException("The request account is currently does not exist within the database.");
         }
         accountDeletionManager.deleteAllUserRelatedDiscussion(account);
     }
@@ -90,12 +92,12 @@ public class AccountService {
         UserAccount account = userAccountManager.findUserAccountById(userId);
 
         if (account == null) {
-            throw new RuntimeException("User account not found with ID: " + userId);
+            throw new NotFoundException("User account not found with ID: " + userId);
         }
 
         GymRole role = userAccountManager.findGymRole(roleType);
         if (role == null) {
-            throw new RuntimeException("Role type not found: " + roleType);
+            throw new BadRequestException("Role type not found: " + roleType);
         }
         account.setGymRole(role);
 

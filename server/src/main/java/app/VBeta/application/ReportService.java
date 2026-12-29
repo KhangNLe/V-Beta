@@ -1,5 +1,7 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.ConflictException;
 import app.VBeta.api.dto.problems.ClimbingProblemResponse;
 import app.VBeta.api.dto.report.CategoryTallyDTO;
 import app.VBeta.api.dto.report.ReportDTO;
@@ -79,11 +81,11 @@ public class ReportService {
     public void createNewReport(ReportRequest reportRequest, String firebaseUid) {
         UserAccount reporter = userAccountManager.findUserAccount(firebaseUid);
         if (reporter == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
 
         if (reportManager.checkForDuplicateReport(reportRequest,  reporter)) {
-            throw new RuntimeException("Report already exists");
+            throw new ConflictException("Report already exists");
         }
 
         Report report = reportManager.createReport(reporter, reportRequest);
@@ -107,7 +109,7 @@ public class ReportService {
     public ReportsPayload getReport(String firebaseUid, Long reportId){
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null) {
-            throw new  RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
 
         authorizationService.authorize(user, ActionDefinition.VIEW_REPORTS);
@@ -133,7 +135,7 @@ public class ReportService {
     public ReportsPayload getReportQueue(String firebaseUid){
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null) {
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
 
         authorizationService.authorize(user, ActionDefinition.VIEW_REPORTS);

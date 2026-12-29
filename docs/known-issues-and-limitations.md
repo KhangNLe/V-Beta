@@ -1,6 +1,6 @@
 # Known Issues and Limitations
 
-This document reflects known limitations after Sprint 7 (unified discussion).
+This document reflects known limitations after Sprint 8 (API reliability).
 
 ## Functional Limitations
 
@@ -15,10 +15,10 @@ This document reflects known limitations after Sprint 7 (unified discussion).
 
 ## Authorization and API Limitations
 
-### 3) No unified global API error envelope
-- Server error responses are not fully standardized via a single global exception handler contract.
-- Controllers catch `RuntimeException` and usually return **404** (wall/problem writes **400**; unread notification GET `/short` **401**; all-inbox GET `/all` **404**) with a plain-text message.
-- Impact: clients must handle varying error payload shapes. Action-gated permission failures and duplicate reports currently look like 404/400 rather than 403/409. `GET /api/notification/all` also omits `readAt`; the `/notifications` page infers unread from a parallel `/short` poll.
+### 3) API error handling leftovers
+- Resolved gap: the backend returns one JSON error envelope through `GlobalExceptionHandler` and the security handlers. Permission failures return **403** and duplicates return **409**. Frontend API modules parse that envelope through `v-beta/src/api/apiError.js` (see `docs/api/error-handling.md`).
+- Remaining limitation: `GET /api/account` and `DELETE /api/account/deletion` return **404** when the signed-in caller has no account row, while other endpoints return **401**.
+- `GET /api/notification/all` omits `readAt`; the `/notifications` page infers unread from a parallel `/short` poll.
 
 ## Testing and Quality Limitations
 
@@ -54,5 +54,4 @@ This document reflects known limitations after Sprint 7 (unified discussion).
 - Email/push notification channels (in-app inbox only).
 - Add automated explain/plan sampling for high-traffic discussion queries as dataset size grows.
 - Standardize authorization checks for all mutating discussion/beta routes.
-- Add global server error handling contract and document response schema.
 - Expand frontend automated tests for core role-based and wall/problem flows.
