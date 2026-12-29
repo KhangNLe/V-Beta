@@ -58,7 +58,7 @@ Details: [`docs/api/endpoints.md`](../api/endpoints.md), examples in [`docs/api/
 | Climbing problem | `UPLOAD_PROBLEM_IMAGE` | Setter |
 | User profile | Caller must match `userId` | API accepts the target; persistence and UI are Sprint 10, not Sprint 6 |
 
-Guests cannot upload. Authorization failures are thrown as `RuntimeException` and mapped by the controller (typically **404** for signed-url, **400** for upload).
+Guests cannot upload and receive **401**. A signed-in caller whose role or user id is not permitted receives **403** from both the signed-url and upload endpoints.
 
 ## Storage Layout
 

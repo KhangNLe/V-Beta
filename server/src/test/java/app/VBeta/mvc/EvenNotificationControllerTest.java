@@ -79,10 +79,11 @@ public class EvenNotificationControllerTest {
     @DisplayName("GET /api/notification/short maps auth failure to 401")
     void returns401_whenAuthenticationFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/notification/short"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(notificationService);
     }
@@ -108,13 +109,14 @@ public class EvenNotificationControllerTest {
     }
 
     @Test
-    @DisplayName("PATH /api/notification/short?notificationId= return 404 without authentication token")
-    void returns404_whenReadNotificationShortWithoutAuthenticationToken() throws Exception {
+    @DisplayName("PATH /api/notification/short?notificationId= return 401 without authentication token")
+    void returns401_whenReadNotificationShortWithoutAuthenticationToken() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(patch("/api/notification/short").param("notificationId", "1"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verify(authorizationService, times(1)).getAuthenticatedFirebaseUid();
         verifyNoInteractions(notificationService);
@@ -124,12 +126,13 @@ public class EvenNotificationControllerTest {
     @DisplayName("PATCH /api/notification/short maps missing notification to 404")
     void returns404_whenMarkReadNotificationIsMissing() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
-        doThrow(new RuntimeException("Notification not found"))
+        doThrow(new app.VBeta.api.error.NotFoundException("Notification not found"))
                 .when(notificationService)
                 .updateNotificationToRead("testFirebaseUid", 99L);
 
         mockMvc.perform(patch("/api/notification/short").param("notificationId", "99"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
         verify(notificationService, times(1)).updateNotificationToRead("testFirebaseUid", 99L);
     }
@@ -211,24 +214,26 @@ public class EvenNotificationControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/notification/all maps missing account to 404")
-    void returns404_whenGetAllNotificationsUserIsMissing() throws Exception {
+    @DisplayName("GET /api/notification/all maps missing account to 401")
+    void returns401_whenGetAllNotificationsUserIsMissing() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("missingUid");
         when(notificationService.getAllQuickNotifications("missingUid", 1))
-                .thenThrow(new RuntimeException("User is not found"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("User is not found"));
 
         mockMvc.perform(get("/api/notification/all"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
-    @DisplayName("GET /api/notification/all maps auth failure to 404")
-    void returns404_whenGetAllNotificationsAuthenticationFails() throws Exception {
+    @DisplayName("GET /api/notification/all maps auth failure to 401")
+    void returns401_whenGetAllNotificationsAuthenticationFails() throws Exception {
         when(authorizationService.getAuthenticatedFirebaseUid())
-                .thenThrow(new RuntimeException("Missing or invalid authentication token"));
+                .thenThrow(new app.VBeta.api.error.UnauthorizedException("Missing or invalid authentication token"));
 
         mockMvc.perform(get("/api/notification/all"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(notificationService);
     }

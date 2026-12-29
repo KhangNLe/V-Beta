@@ -1,5 +1,6 @@
 package app.VBeta.mvc;
 
+import app.VBeta.api.error.UnauthorizedException;
 import app.VBeta.application.AccountService;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.controller.CurrentAccountController;
@@ -12,12 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.*;
@@ -43,10 +42,6 @@ public class CurrentAccountControllerTest {
     @MockitoBean
     private AccountService accountService;
 
-    private UsernamePasswordAuthenticationToken firebaseAuth(String uid) {
-        return new UsernamePasswordAuthenticationToken(uid, null, List.of());
-    }
-
     @Test
     @DisplayName("GET /api/account returns current profile")
     void returns200_whenAccountExists() throws Exception {
@@ -59,10 +54,11 @@ public class CurrentAccountControllerTest {
         account.setFirebaseUid("testFirebaseUid");
         account.setGymRole(role);
 
+        when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("testFirebaseUid");
         when(userAccountRepository.findByFirebaseUidWithRole("testFirebaseUid"))
                 .thenReturn(Optional.of(account));
 
-        mockMvc.perform(get("/api/account").principal(firebaseAuth("testFirebaseUid")))
+        mockMvc.perform(get("/api/account"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(7))
                 .andExpect(jsonPath("$.username").value("climber01"))
@@ -73,18 +69,26 @@ public class CurrentAccountControllerTest {
     @Test
     @DisplayName("GET /api/account returns 404 when account is missing")
     void returns404_whenAccountDoesNotExist() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid()).thenReturn("missingUid");
         when(userAccountRepository.findByFirebaseUidWithRole("missingUid"))
                 .thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/account").principal(firebaseAuth("missingUid")))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/account"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Account not found for the requested UID"));
     }
 
     @Test
-    @DisplayName("GET /api/account returns 404 when authentication is missing")
-    void returns404_whenAuthenticationIsMissing() throws Exception {
+    @DisplayName("GET /api/account returns 401 when authentication is missing")
+    void returns401_whenAuthenticationIsMissing() throws Exception {
+        when(authorizationService.getAuthenticatedFirebaseUid())
+                .thenThrow(new UnauthorizedException("Missing or invalid authentication token"));
+
         mockMvc.perform(get("/api/account"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("Missing or invalid authentication token"));
 
         verifyNoInteractions(userAccountRepository);
     }

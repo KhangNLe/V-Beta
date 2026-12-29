@@ -1,5 +1,6 @@
 package app.VBeta.application.support.report;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.report.ReportRequest;
 import app.VBeta.application.ReportService;
 import app.VBeta.domain.model.report.*;
@@ -63,7 +64,7 @@ public class ReportManager {
      */
     public Report findById(@NonNull Long id) {
         return reportRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Report not found"));
+                .orElseThrow(() -> new NotFoundException("Report not found"));
     }
 
     /**
@@ -140,7 +141,7 @@ public class ReportManager {
     public Report findReportNotFromUser(UserAccount user, Long reportId){
         Report report = findById(reportId);
         if (isHiddenFromViewer(report, user)){
-            throw new RuntimeException("Report not found");
+            throw new NotFoundException("Report not found");
         }
         return report;
     }
@@ -160,10 +161,10 @@ public class ReportManager {
     public Report findOpenReportNotOfAdmin(UserAccount admin, Long reportId){
         Optional<Report> report = reportRepository.findOpenReportNotFromReporter(ReportStatus.OPEN, admin, reportId);
         if (report.isEmpty()) {
-            throw new RuntimeException("Report not found");
+            throw new NotFoundException("Report not found");
         }
         if (isHiddenFromViewer(report.get(), admin)) {
-            throw new RuntimeException("Report not found");
+            throw new NotFoundException("Report not found");
         }
         return report.get();
     }
@@ -272,7 +273,7 @@ public class ReportManager {
      */
     private ReportCategory getReportCategory(ReportCategoryName categoryName) {
         return reportCategoryRepository.findByCategoryName(categoryName)
-                .orElseThrow(() -> new RuntimeException("Report category not found"));
+                .orElseThrow(() -> new NotFoundException("Report category not found"));
     }
 
     /**
@@ -289,19 +290,19 @@ public class ReportManager {
         switch(request.reportTargetType()){
             case CLIMBING_PROBLEM -> report.setProblem(
                 climbingProblemRepository.findById(targetId).
-                        orElseThrow(() -> new RuntimeException("Climbing problem not found")));
+                        orElseThrow(() -> new NotFoundException("Climbing problem not found")));
 
             case DISCUSSION -> report.setDiscussion(
                 discussionRootRepository.findByDiscussionIdAndDeletedByIsNullAndNotFromUser(targetId, reporter)
-                        .orElseThrow(() -> new RuntimeException("Discussion not found")));
+                        .orElseThrow(() -> new NotFoundException("Discussion not found")));
 
             case USER_ACCOUNT -> report.setUser(
                 userAccountRepository.findByIdAndNotFirebaseUid(targetId, reporter.getFirebaseUid())
-                        .orElseThrow(() -> new RuntimeException("User account not found")));
+                        .orElseThrow(() -> new NotFoundException("User account not found")));
 
             case WALL_SECTION -> report.setWallSection(
                 wallSectionRepository.findById(targetId)
-                        .orElseThrow(() ->  new RuntimeException("Wall section not found")));
+                        .orElseThrow(() ->  new NotFoundException("Wall section not found")));
         }
     }
 }

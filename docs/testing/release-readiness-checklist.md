@@ -34,6 +34,9 @@ Run this quick checklist before a release demo or stakeholder walkthrough.
 
 - [ ] `GET /api/health` returns healthy response
 - [ ] `GET /api/v1/meta` returns app metadata
+- [ ] Error responses use the shared JSON envelope (API-02 through API-08)
+- [ ] Frontend error messages show readable text, not raw JSON
+- [ ] Backend error envelope and frontend parser are in the same release
 
 ## Release Readiness
 

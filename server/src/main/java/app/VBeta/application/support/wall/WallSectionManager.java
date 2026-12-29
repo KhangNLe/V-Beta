@@ -1,5 +1,6 @@
 package app.VBeta.application.support.wall;
 
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.api.dto.walls.WallSectionCreationRequest;
 import app.VBeta.application.support.cloud.CloudStorageManager;
 import app.VBeta.domain.model.climb.WallSection;
@@ -44,7 +45,7 @@ public class WallSectionManager {
     public WallSection findWallSection(Long wallSectionId){
         Optional<WallSection> result = wallSectionRepository.findById(wallSectionId);
         if (result.isEmpty()){
-            throw new RuntimeException(String.format("Wall Section with id %d does not exist.", wallSectionId));
+            throw new NotFoundException(String.format("Wall Section with id %d does not exist.", wallSectionId));
         }
         return result.get();
     }

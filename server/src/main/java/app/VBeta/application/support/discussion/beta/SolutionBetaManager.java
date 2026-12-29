@@ -1,5 +1,7 @@
 package app.VBeta.application.support.discussion.beta;
 
+import app.VBeta.api.error.ConflictException;
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.application.support.cloud.CloudStorageManager;
 import app.VBeta.application.support.cloud.GcpFileStorageAdapter;
 import app.VBeta.domain.model.discussions.DiscussionRoot;
@@ -109,7 +111,7 @@ public class SolutionBetaManager {
     private void checkForExistingSolutionBeta(String publicUrl){
         Optional<SolutionBeta> beta = solutionBetaRepository.findByVideoURL(publicUrl);
         if (beta.isPresent()){
-            throw new RuntimeException("Cannot submit the same solution beta video twice.");
+            throw new ConflictException("Cannot submit the same solution beta video twice.");
         }
     }
 
@@ -117,7 +119,7 @@ public class SolutionBetaManager {
         Optional<SolutionBeta> solutionBeta = solutionBetaRepository.findByDiscussionRootAndVideoURL(
                 discussionRoot, publicUrl);
         return solutionBeta.orElseThrow( () ->
-            new RuntimeException("Unable to find any solution beta for climbing problem from user.")
+            new NotFoundException("Unable to find any solution beta for climbing problem from user.")
         );
     }
 
@@ -160,7 +162,7 @@ public class SolutionBetaManager {
                 .toList();
 
         if (!missingBetas.isEmpty()){
-            throw new RuntimeException(String.format(
+            throw new IllegalStateException(String.format(
                             "Missing solution beta for %d discussion(s) of user id %d. "
                             + "Please report this to the developers.",
                             missingBetas.size(),

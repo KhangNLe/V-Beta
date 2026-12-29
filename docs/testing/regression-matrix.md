@@ -29,7 +29,7 @@ Use this together with:
 | Admin Moderation Logbook | admin-only `/logbook`, paged list, read-only detail, `.txt` download | LOGBOOK-01 | High |
 | Owner Appeal | `/appeals?reportId=`, deletion reason, one-time form | APPEAL-01 | High |
 | Admin Appeal Queue | admin-only `/appeal-queue`, `AppealDTO` list/detail, required comments, approve/deny | APPEAL-02 | High |
-| API Reliability | health/meta, unauthorized/invalid token behavior | API-01, API-02 | Medium |
+| API Reliability | health/meta, shared JSON error envelope, corrected 400/401/403/404/405/409/415 statuses, reply after self-delete | API-01 through API-08 | High |
 | Theming and UX Stability | critical page render in light/dark mode, key nav interactions | visual sanity pass during smoke | Medium |
 
 ## Change-Impact Guide
@@ -62,6 +62,9 @@ When code changes in these areas, minimum regression scope should include:
   - Re-run APPEAL-01 and `appeals-page.test.js`.
 - **Admin appeal queue changed** (`src/api/appeals.js`, `/appeal-queue`, `appealQueue.js`):
   - Re-run APPEAL-02 and `appeal-queue-page.test.js`.
+- **Error handling changed** (`GlobalExceptionHandler`, `ApiErrorResponseWriter`, `api/error/*`, `config/security/*`):
+  - Re-run API-02 through API-07, `GlobalExceptionHandlerTest`, and `SecurityErrorEnvelopeTest`.
+  - Include API-08 and `DiscussionReplyTest` when discussion delete or reply code changes.
 - **Routing/navigation/layout changed**:
   - Re-run guest browse + account/wall/problem entry points.
 

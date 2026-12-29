@@ -62,17 +62,10 @@ public class ProblemDiscussionController {
      */
     @PostMapping("/add-comments")
     @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<?> addUserComment(@Valid @RequestBody DiscussionCommentRequest request) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-
-            UserDiscussionData response =  problemDiscussionService.addComment(firebaseUid, request);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<UserDiscussionData> addUserComment(@Valid @RequestBody DiscussionCommentRequest request) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        UserDiscussionData response =  problemDiscussionService.addComment(firebaseUid, request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -84,15 +77,9 @@ public class ProblemDiscussionController {
      * @return signed upload URL and related storage metadata
      */
     @GetMapping("/solution-beta/upload-url")
-    public ResponseEntity<?> getSignedURL(@Valid @ModelAttribute CloudFileStorageRequest body){
-        try {
-            CloudFileStorageResponse response = problemDiscussionService.getSignedUrl(body);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<CloudFileStorageResponse> getSignedURL(@Valid @ModelAttribute CloudFileStorageRequest body){
+        CloudFileStorageResponse response = problemDiscussionService.getSignedUrl(body);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -103,20 +90,14 @@ public class ProblemDiscussionController {
      * @return updated climbing problem detail response
      */
     @PostMapping("/problems/{problemId}/suggest-grade")
-    public ResponseEntity<?> givePerceiveGrade(@PathVariable Long problemId,
-                                                           @Valid @RequestBody PerceiveGradeRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.GRADE_PROBLEM);
-            problemDiscussionService.addClimbingProblemPerceiveGrade(firebaseUid, problemId, request);
-            ClimbingProblemDetailResponse response = climbingWallService.getClimbingProblem(problemId);
+    public ResponseEntity<ClimbingProblemDetailResponse> givePerceiveGrade(@PathVariable Long problemId,
+                                                       @Valid @RequestBody PerceiveGradeRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.GRADE_PROBLEM);
+        problemDiscussionService.addClimbingProblemPerceiveGrade(firebaseUid, problemId, request);
+        ClimbingProblemDetailResponse response = climbingWallService.getClimbingProblem(problemId);
 
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -126,16 +107,10 @@ public class ProblemDiscussionController {
      * @return discussion timeline item representing the uploaded beta
      */
     @PostMapping("solution-beta/save")
-    public ResponseEntity<?> storeUserSolutionBeta(@Valid @RequestBody SolutionBetaCreateRequest request) {
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            UserDiscussionData response =  problemDiscussionService.saveSolutionBeta(request, firebaseUid);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return  new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<UserDiscussionData> storeUserSolutionBeta(@Valid @RequestBody SolutionBetaCreateRequest request) {
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        UserDiscussionData response =  problemDiscussionService.saveSolutionBeta(request, firebaseUid);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -145,41 +120,25 @@ public class ProblemDiscussionController {
      * @return discussion timeline item with both {@code comment} and {@code videoURL}
      */
     @PostMapping("/discussion-content")
-    public ResponseEntity<?> storeUserDiscussionContent(@Valid @RequestBody DiscussionContentRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            UserDiscussionData response = problemDiscussionService.saveUserDiscussionContent(firebaseUid, request);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<UserDiscussionData> storeUserDiscussionContent(@Valid @RequestBody DiscussionContentRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        UserDiscussionData response = problemDiscussionService.saveUserDiscussionContent(firebaseUid, request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
      * Creates a reply under an existing discussion (comment, beta, or mixed).
      * <p>
-     * Requires authentication. {@code IllegalArgumentException} from validation or business
-     * rules maps to {@code 400}; missing/deleted parent or other {@code RuntimeException}
-     * maps to {@code 404}. Successful replies may notify the parent author.
+     * Requires authentication. Successful replies may notify the parent author.
      *
      * @param request reply payload including parent discussion, problem, and content fields
      * @return created timeline entry with {@code parentDiscussionId} set
      */
     @PostMapping("/discussion/reply")
-    public ResponseEntity<?> storeUserReplyContent(@Valid @RequestBody DiscussionContentReplyRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            UserDiscussionData response = discussionReplyService.storeUserReply(firebaseUid, request);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (IllegalArgumentException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<UserDiscussionData> storeUserReplyContent(@Valid @RequestBody DiscussionContentReplyRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        UserDiscussionData response = discussionReplyService.storeUserReply(firebaseUid, request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -190,16 +149,10 @@ public class ProblemDiscussionController {
      * @param request mixed deletion payload including matching comment text and video URL
      */
     @DeleteMapping("/discussion-content")
-    public ResponseEntity<?> deleteUserDiscussionContent(@Valid @RequestBody DiscussionContentDeletionRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            problemDiscussionService.deleteUserDiscussionContent(firebaseUid, request);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> deleteUserDiscussionContent(@Valid @RequestBody DiscussionContentDeletionRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        problemDiscussionService.deleteUserDiscussionContent(firebaseUid, request);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -210,16 +163,10 @@ public class ProblemDiscussionController {
      * @param request solution beta deletion payload, including {@code deleteReason}
      */
     @DeleteMapping("/solution-beta")
-    public ResponseEntity<?> deleteUserSolutionBeta(@RequestBody SolutionBetaDeletionRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            problemDiscussionService.deleteUserSolutionBeta(request, firebaseUid);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> deleteUserSolutionBeta(@RequestBody SolutionBetaDeletionRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        problemDiscussionService.deleteUserSolutionBeta(request, firebaseUid);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -233,16 +180,10 @@ public class ProblemDiscussionController {
      *                and {@code deletedReason}
      */
     @DeleteMapping("/comment/delete")
-    public ResponseEntity<?> deleteComment(@Valid @RequestBody CommentDeletionRequest request){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_COMMENT);
-            problemDiscussionService.deleteUserComment(firebaseUid, request);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Void> deleteComment(@Valid @RequestBody CommentDeletionRequest request){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_COMMENT);
+        problemDiscussionService.deleteUserComment(firebaseUid, request);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 }

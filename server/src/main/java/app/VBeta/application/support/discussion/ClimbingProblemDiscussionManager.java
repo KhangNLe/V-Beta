@@ -1,5 +1,6 @@
 package app.VBeta.application.support.discussion;
 
+import app.VBeta.api.error.ConflictException;
 import app.VBeta.api.dto.discussions.DiscussionContentReplyRequest;
 import app.VBeta.api.dto.discussions.DiscussionContentRequest;
 import app.VBeta.api.dto.discussions.UserDiscussionData;
@@ -236,7 +237,7 @@ public class ClimbingProblemDiscussionManager {
     public void softDeleteDiscussionRoot(UserAccount actor, Long discussionRootId, String deletedReason){
         DiscussionRoot discussionRoot = getDiscussionNode(discussionRootId);
         if (discussionRoot.getDeletedAt() != null) {
-            throw new RuntimeException("Invalid action. Discussion is already deleted.");
+            throw new ConflictException("Invalid action. Discussion is already deleted.");
         }
         discussionRoot.setDeletedAt(LocalDateTime.now());
         discussionRoot.setDeletedBy(actor);

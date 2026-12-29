@@ -8,10 +8,7 @@ import app.VBeta.api.dto.walls.WallSectionResponse;
 import app.VBeta.application.AuthorizationService;
 import app.VBeta.application.ClimbingWallService;
 import app.VBeta.domain.model.actions.ActionDefinition;
-import app.VBeta.domain.model.climb.WallSection;
-import app.VBeta.repository.ClimbingProblemRepository;
 import jakarta.validation.Valid;
-import org.aspectj.apache.bcel.classfile.annotation.RuntimeTypeAnnos;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,15 +47,9 @@ public class WallSectionController {
      */
     @GetMapping("/wall-sections")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> wallSections() {
-        try {
-            List<WallSectionResponse> response = climbingWallService.getWallSections();
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<List<WallSectionResponse>> wallSections() {
+        List<WallSectionResponse> response = climbingWallService.getWallSections();
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -69,15 +60,9 @@ public class WallSectionController {
      */
     @GetMapping("/wall-sections/{wallSectionId}/problems")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> problemsForWallSection(@PathVariable Long wallSectionId) {
-        try {
-            List<ClimbingProblemResponse> responses = climbingWallService.getClimbingProblemsByWallSectionId(wallSectionId);
-            return new ResponseEntity<>(responses, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<List<ClimbingProblemResponse>> problemsForWallSection(@PathVariable Long wallSectionId) {
+        List<ClimbingProblemResponse> responses = climbingWallService.getClimbingProblemsByWallSectionId(wallSectionId);
+        return new ResponseEntity<>(responses, HttpStatus.OK);
     }
 
     /**
@@ -89,15 +74,9 @@ public class WallSectionController {
      */
     @GetMapping("wall-sections/{wallSectionId}/problems/{problemID}")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getProblemDetail(@PathVariable Long wallSectionId, @PathVariable Long problemID){
-        try {
-            ClimbingProblemDetailResponse response = climbingWallService.getClimbingProblem(problemID);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<ClimbingProblemDetailResponse> getProblemDetail(@PathVariable Long wallSectionId, @PathVariable Long problemID){
+        ClimbingProblemDetailResponse response = climbingWallService.getClimbingProblem(problemID);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -108,19 +87,13 @@ public class WallSectionController {
      */
     @PostMapping("/wall-section/creation")
     @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<?> createWallSection(@Valid @RequestBody WallSectionCreationRequest body){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_WALL);
+    public ResponseEntity<WallSectionResponse> createWallSection(@Valid @RequestBody WallSectionCreationRequest body){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_WALL);
 
-            WallSectionResponse response =  climbingWallService.createNewWallSection(body);
+        WallSectionResponse response =  climbingWallService.createNewWallSection(body);
 
-            return new  ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        return new  ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -131,19 +104,13 @@ public class WallSectionController {
      * @return updated wall section response
      */
     @PatchMapping("/wall-section/{wallSectionId}/update")
-    public ResponseEntity<?> updateWallSection(@PathVariable Long wallSectionId,
-                                               @Valid @RequestBody WallSectionCreationRequest body){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_WALL);
+    public ResponseEntity<WallSectionResponse> updateWallSection(@PathVariable Long wallSectionId,
+                                           @Valid @RequestBody WallSectionCreationRequest body){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_WALL);
 
-            WallSectionResponse response = climbingWallService.updateWallSection(wallSectionId, body);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        WallSectionResponse response = climbingWallService.updateWallSection(wallSectionId, body);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -152,18 +119,12 @@ public class WallSectionController {
      * @param wallSectionId wall section identifier
      */
     @DeleteMapping("wall-section/{wallSectionId}/delete")
-    public ResponseEntity<?> deleteWallSection(@PathVariable Long wallSectionId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_WALL);
+    public ResponseEntity<Void> deleteWallSection(@PathVariable Long wallSectionId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_WALL);
 
-            climbingWallService.deleteWallSection(wallSectionId);
-            return new ResponseEntity<>(HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        climbingWallService.deleteWallSection(wallSectionId);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     /**
@@ -173,18 +134,12 @@ public class WallSectionController {
      */
     @PatchMapping("/wall-section/{wallSectionId}/reset")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<?> resetWallSection(@PathVariable Long wallSectionId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.RESET_WALL);
-            climbingWallService.resetWallSection(wallSectionId);
+    public ResponseEntity<Void> resetWallSection(@PathVariable Long wallSectionId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.RESET_WALL);
+        climbingWallService.resetWallSection(wallSectionId);
 
-            return new ResponseEntity<>( HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        return new ResponseEntity<>( HttpStatus.OK);
     }
 
     /**
@@ -195,19 +150,13 @@ public class WallSectionController {
      * @return created climbing problem response
      */
     @PostMapping("/wall-sections/{wallSectionId}/problems/create")
-    public ResponseEntity<?> createClimbingProblem(@Valid @RequestBody ClimbingProblemCreationRequest request,
-                                                         @PathVariable Long wallSectionId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_PROBLEM);
+    public ResponseEntity<ClimbingProblemResponse> createClimbingProblem(@Valid @RequestBody ClimbingProblemCreationRequest request,
+                                                     @PathVariable Long wallSectionId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_PROBLEM);
 
-            ClimbingProblemResponse response =  climbingWallService.createNewClimbingProblem(wallSectionId, request);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        ClimbingProblemResponse response =  climbingWallService.createNewClimbingProblem(wallSectionId, request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     /**
@@ -220,20 +169,14 @@ public class WallSectionController {
      * @return updated climbing problem response
      */
     @PatchMapping("/wall-sections/{wallSectionId}/problems/{problemId}/update")
-    public ResponseEntity<?> updateClimbingProblem(@PathVariable Long wallSectionId,
-                                                    @PathVariable Long problemId,
-                                                    @Valid @RequestBody ClimbingProblemCreationRequest body){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_PROBLEM);
+    public ResponseEntity<ClimbingProblemResponse> updateClimbingProblem(@PathVariable Long wallSectionId,
+                                                @PathVariable Long problemId,
+                                                @Valid @RequestBody ClimbingProblemCreationRequest body){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.CREATE_PROBLEM);
 
-            ClimbingProblemResponse response = climbingWallService.updateClimbDetail(wallSectionId, problemId, body);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        ClimbingProblemResponse response = climbingWallService.updateClimbDetail(wallSectionId, problemId, body);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
@@ -244,19 +187,13 @@ public class WallSectionController {
      * @return updated list of climbing problem summaries
      */
     @PatchMapping("/wall-sections/{wallSectionId}/problems/{problemId}/delete")
-    public ResponseEntity<?> deleteClimbingProblem(@PathVariable Long wallSectionId,
-                                                               @PathVariable Long problemId){
-        try {
-            String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
-            authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_PROBLEM);
+    public ResponseEntity<List<ClimbingProblemResponse>> deleteClimbingProblem(@PathVariable Long wallSectionId,
+                                                           @PathVariable Long problemId){
+        String firebaseUid = authorizationService.getAuthenticatedFirebaseUid();
+        authorizationService.authorize(firebaseUid, ActionDefinition.DELETE_PROBLEM);
 
-            climbingWallService.deleteClimbingProblem(problemId);
-            List<ClimbingProblemResponse> response =  climbingWallService.getClimbingProblemsByWallSectionId(wallSectionId);
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (RuntimeException e){
-            return  new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (Exception e){
-            return new  ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        climbingWallService.deleteClimbingProblem(problemId);
+        List<ClimbingProblemResponse> response =  climbingWallService.getClimbingProblemsByWallSectionId(wallSectionId);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

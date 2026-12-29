@@ -11,7 +11,7 @@ This roadmap tracks only active and upcoming work. Completed foundation delivery
 
 ## Current Sprint
 
-Sprint 7 (Unified Discussion) is complete. Sprint 8 (API Reliability) is next.
+Sprint 8 (API Reliability) is in progress. The backend error envelope and status corrections are done; frontend parsing is next. See [`docs/sprints/api-reliability.md`](./sprints/api-reliability.md).
 
 ## Upcoming Sprints
 

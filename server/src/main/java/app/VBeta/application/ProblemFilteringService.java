@@ -1,5 +1,7 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.BadRequestException;
 import app.VBeta.api.dto.problems.ClimbingProblemResponse;
 import app.VBeta.application.support.problem.ClimbingProblemManager;
 import app.VBeta.application.support.wall.WallSectionManager;
@@ -116,7 +118,7 @@ public class ProblemFilteringService {
     private WallSection getAndValidateWallSection(Long wallSectionId){
         WallSection wall = wallSectionManager.findWallSection(wallSectionId);
         if (wall == null){
-            throw new RuntimeException("Unable to find the wall section");
+            throw new NotFoundException("Unable to find the wall section");
         }
         return wall;
     }
@@ -141,7 +143,7 @@ public class ProblemFilteringService {
 
     private void verifyGradeRange(GradeDefinition lowerGrade,  GradeDefinition upperGrade){
         if (lowerGrade.compareTo(upperGrade) > 0){
-            throw new RuntimeException("The lower grade range cannot be higher than the upper grade.");
+            throw new BadRequestException("The lower grade range cannot be higher than the upper grade.");
         }
 
     }

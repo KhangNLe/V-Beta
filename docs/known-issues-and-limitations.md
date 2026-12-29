@@ -15,10 +15,11 @@ This document reflects known limitations after Sprint 7 (unified discussion).
 
 ## Authorization and API Limitations
 
-### 3) No unified global API error envelope
-- Server error responses are not fully standardized via a single global exception handler contract.
-- Controllers catch `RuntimeException` and usually return **404** (wall/problem writes **400**; unread notification GET `/short` **401**; all-inbox GET `/all` **404**) with a plain-text message.
-- Impact: clients must handle varying error payload shapes. Action-gated permission failures and duplicate reports currently look like 404/400 rather than 403/409. `GET /api/notification/all` also omits `readAt`; the `/notifications` page infers unread from a parallel `/short` poll.
+### 3) API error envelope is not parsed by the frontend yet
+- Resolved gap: the backend returns one JSON error envelope through `GlobalExceptionHandler` and the security handlers. Permission failures return **403** and duplicates return **409** (see `docs/api/error-handling.md`).
+- Remaining limitation: `v-beta/src/api/*` modules still read error bodies as text. Until the shared parser ships (Sprint 8 Phase 4), users can see raw JSON in error messages. The backend and frontend changes must be released together.
+- Remaining limitation: `GET /api/discussion/solution-beta/upload-url` returns **500** for an inactive or unknown problem, where **404** is expected.
+- `GET /api/notification/all` omits `readAt`; the `/notifications` page infers unread from a parallel `/short` poll.
 
 ## Testing and Quality Limitations
 

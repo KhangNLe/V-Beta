@@ -1,5 +1,8 @@
 package app.VBeta.application;
 
+import app.VBeta.api.error.NotFoundException;
+import app.VBeta.api.error.UnauthorizedException;
+import app.VBeta.api.error.ForbiddenException;
 import app.VBeta.api.dto.discussions.video.CloudFileStorageResponse;
 import app.VBeta.api.dto.image.ImageStorageRequest;
 import app.VBeta.api.dto.image.ImageTargetType;
@@ -112,7 +115,7 @@ public class ImageService {
 
         ClimbingProblem problem = climbingProblemManager.getActiveProblem(problemId);
         if (problem == null){
-            throw new RuntimeException("Climbing problem not found");
+            throw new NotFoundException("Climbing problem not found");
         }
 
         cloudStorageManager.deleteStorageObject(problem.getObjectImageName());
@@ -141,7 +144,7 @@ public class ImageService {
     private void findAndValidateUserAccount(String firebaseUid, ActionDefinition action){
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null){
-            throw new RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         if (action != null){
             authorizationService.authorize(user, action);
@@ -151,14 +154,14 @@ public class ImageService {
     private void validateImageRequest(String firebaseUid, ImageTargetType targetType, Long userId){
         UserAccount user = userAccountManager.findUserAccount(firebaseUid);
         if (user == null){
-            throw new  RuntimeException("User not found");
+            throw new UnauthorizedException("User not found");
         }
         if (targetType.equals(ImageTargetType.WALL_SECTION)){
             authorizationService.authorize(user, ActionDefinition.UPLOAD_WALL_IMAGE);
         } else if (targetType.equals(ImageTargetType.CLIMBING_PROBLEM)){
             authorizationService.authorize(user, ActionDefinition.UPLOAD_PROBLEM_IMAGE);
         } else if (!user.getId().equals(userId)){
-            throw new RuntimeException("Mismatching user ID.");
+            throw new ForbiddenException("Mismatching user ID.");
         }
     }
 }

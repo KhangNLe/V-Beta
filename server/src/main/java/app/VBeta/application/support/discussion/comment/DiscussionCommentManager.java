@@ -1,5 +1,7 @@
 package app.VBeta.application.support.discussion.comment;
 
+import app.VBeta.api.error.BadRequestException;
+import app.VBeta.api.error.NotFoundException;
 import app.VBeta.domain.model.discussions.DiscussionComment;
 import app.VBeta.domain.model.discussions.DiscussionRoot;
 import app.VBeta.repository.DiscussionCommentRepository;
@@ -68,7 +70,7 @@ public class DiscussionCommentManager {
     public void removeUserComment(DiscussionRoot discussionRoot, String commentContent) {
         DiscussionComment discussionComment = findDiscussionComment(discussionRoot);
         if (!discussionComment.getCommentInfo().equals(commentContent)) {
-            throw new RuntimeException("Mismatching content between discussion id and actual content info");
+            throw new BadRequestException("Mismatching content between discussion id and actual content info");
         }
         discussionCommentRepository.delete(discussionComment);
     }
@@ -106,7 +108,7 @@ public class DiscussionCommentManager {
                 .filter(root -> !rootIdsWithComment.contains(root.getDiscussionId()))
                 .toList();
         if (!missingComments.isEmpty()){
-            throw new RuntimeException(String.format(
+            throw new IllegalStateException(String.format(
                             "Mismatching size between user comments %d and discussion comment %d for user comment id %s."
                             + " Please contact the developer for this issue",
                             missingComments.size(),
@@ -127,7 +129,7 @@ public class DiscussionCommentManager {
     private DiscussionComment findDiscussionComment(DiscussionRoot discussionRoot){
         Optional<DiscussionComment> discussionComment = discussionCommentRepository.findByDiscussionRoot(discussionRoot);
         return discussionComment.orElseThrow(()->
-             new RuntimeException(String.format("Could not find comment with the discussion id %d", discussionRoot.getDiscussionId())
+             new NotFoundException(String.format("Could not find comment with the discussion id %d", discussionRoot.getDiscussionId())
             )
         );
     }

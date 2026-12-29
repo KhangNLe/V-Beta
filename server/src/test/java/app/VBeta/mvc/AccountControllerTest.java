@@ -35,6 +35,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.Mockito;
 
 @WebMvcTest(controllers = AccountController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -57,6 +58,7 @@ class AccountControllerTest {
     @AfterEach
     void clearSecurity() {
         SecurityContextHolder.clearContext();
+        Mockito.reset(accountService, authorizationService);
     }
     
 
@@ -134,15 +136,17 @@ class AccountControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH role maps authorization failure to 404")
-    void returns404_whenRoleChangeUnauthorized() throws Exception {
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action CHANGE_ROLE"))
+    @DisplayName("PATCH role maps authorization failure to 403")
+    void returns403_whenRoleChangeUnauthorized() throws Exception {
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action CHANGE_ROLE"))
                 .when(authorizationService).authorizeCurrentUser(ActionDefinition.CHANGE_ROLE);
 
         mockMvc.perform(patch("/api/accounts/7/role")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new AccountRoleChangeRequest(RoleType.SETTER))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Role CLIMBER is not allowed to perform action CHANGE_ROLE"));
 
         verify(accountService, never()).changeUserRole(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
     }
@@ -162,13 +166,14 @@ class AccountControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/accounts maps authorization failure to 404")
-    void returns404_whenListingAccountsUnauthorized() throws Exception {
-        doThrow(new RuntimeException("Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS"))
+    @DisplayName("GET /api/accounts maps authorization failure to 403")
+    void returns403_whenListingAccountsUnauthorized() throws Exception {
+        doThrow(new app.VBeta.api.error.ForbiddenException("Role CLIMBER is not allowed to perform action VIEW_ACCOUNTS"))
                 .when(authorizationService).authorizeCurrentUser(ActionDefinition.VIEW_ACCOUNTS);
 
         mockMvc.perform(get("/api/accounts"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         verify(accountService, never()).getAllAccounts();
     }

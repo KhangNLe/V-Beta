@@ -39,6 +39,7 @@ The project includes the following UML/design diagrams:
 | Ports and Adapters | Storage operations abstracted via interface and implemented with GCP adapter | `server/src/main/java/app/VBeta/application/support/discussion/beta/VideoStoragePort.java`, `server/src/main/java/app/VBeta/application/support/discussion/beta/GcpFileStorageAdapter.java` |
 | Policy/Authorization Service | Role/action authorization centralized in service + role-permission manager | `server/src/main/java/app/VBeta/application/AuthorizationService.java`, `server/src/main/java/app/VBeta/application/support/account/RoleBasedAuthenticationManager.java`, `server/src/main/java/app/VBeta/domain/model/actions/ActionDefinition.java` |
 | Security Filter Chain | Cross-cutting authentication in servlet filter before endpoint handling | `server/src/main/java/app/VBeta/config/security/FirebaseAuthFilter.java`, `server/src/main/java/app/VBeta/config/SecurityConfig.java` |
+| Centralized Exception Handling | Typed exceptions mapped to one JSON error envelope outside the controllers | `server/src/main/java/app/VBeta/config/GlobalExceptionHandler.java`, `server/src/main/java/app/VBeta/config/ApiErrorResponseWriter.java`, `server/src/main/java/app/VBeta/api/error/` |
 
 ## 4) Notes
 
