@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/app/envExports";
+import { readApiError } from "./apiError";
 
 /** Owner appeal reason on `POST /api/moderate/appeal`. */
 export const APPEAL_REASON_MAX_LENGTH = 250;
@@ -10,23 +11,6 @@ export const APPEAL_RESOLVE_STATUSES = {
   APPROVED: "APPROVED",
   DENIED: "DENIED",
 };
-
-/**
- * @param {Response} response
- * @param {string} fallback
- */
-async function readErrorDetail(response, fallback) {
-  let detail = fallback;
-  try {
-    const text = await response.text();
-    if (text && text.trim()) {
-      detail = text.trim().slice(0, 200);
-    }
-  } catch {
-    // ignore body parse failures
-  }
-  return detail;
-}
 
 /**
  * Load the owner deletion notice for one report.
@@ -51,7 +35,7 @@ export async function fetchDeletionNotice(user, reportId) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, "Appeal is not allowed"),
+      await readApiError(response, "Appeal is not allowed"),
     );
   }
 
@@ -83,14 +67,14 @@ export async function fetchAppeals(user, query = {}) {
   if (!response.ok) {
     if (query.appealId != null || query.reportId != null) {
       if (response.status === 404) {
-        throw new Error(await readErrorDetail(response, "Appeal not found"));
+        throw new Error(await readApiError(response, "Appeal not found"));
       }
     }
     if (response.status === 401 || response.status === 403 || response.status === 404) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, `Failed to load appeals: ${response.status}`),
+      await readApiError(response, `Failed to load appeals: ${response.status}`),
     );
   }
 
@@ -133,7 +117,7 @@ export async function resolveAppeal(user, payload) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, `Failed to resolve appeal: ${response.status}`),
+      await readApiError(response, `Failed to resolve appeal: ${response.status}`),
     );
   }
 }
@@ -163,7 +147,7 @@ export async function createAppeal(user, payload) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(response, `Failed to submit appeal: ${response.status}`),
+      await readApiError(response, `Failed to submit appeal: ${response.status}`),
     );
   }
 }

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * Change the role of a user account.
@@ -21,7 +22,11 @@ export async function changeAccountRole(user, accountId, roleType) {
     });
 
     if (!response.ok) {
-        toast.error(`Failed to update account role: ${response.status}`);
-        throw new Error(`Failed to update account role: ${response.status}`);
+        const message = await readApiError(
+            response,
+            `Failed to update account role: ${response.status}`,
+        );
+        toast.error(message);
+        throw new Error(message);
     }
 }

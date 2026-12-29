@@ -265,7 +265,6 @@ export default function WallSectionPage() {
 
     let cancelled = false;
     (async () => {
-      let redirectingUnknownWall = false;
       try {
         setLoading(true);
         setSection(null);
@@ -279,10 +278,15 @@ export default function WallSectionPage() {
         const selected =
           sectionsData.find((item) => item.wallSectionID === wallSectionID) || null;
         if (!selected) {
+          let message = "That wall section does not exist.";
+          try {
+            await fetchWallSectionProblemsForUser(user, wallSectionID);
+          } catch (err) {
+            if (err instanceof Error && err.message) message = err.message;
+          }
           if (!cancelled) {
-            toast.error("That wall section does not exist.");
-            router.replace("/main-page");
-            redirectingUnknownWall = true;
+            toast.error(message);
+            setFetchError(message);
           }
           return;
         }
@@ -295,15 +299,19 @@ export default function WallSectionPage() {
         setFetchError(null);
       } catch (err) {
         console.error("Failed to fetch wall section page data:", err);
-        if (!cancelled) setFetchError(err instanceof Error ? err.message : "Unknown error");
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : "Unknown error";
+          toast.error(message);
+          setFetchError(message);
+        }
       } finally {
-        if (!cancelled && !redirectingUnknownWall) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [ready, user, wallSectionID, router, loadProblems]);
+  }, [ready, user, wallSectionID, loadProblems]);
 
   const handleViewProblem = (problemId) => {
     router.push(`/wall/${wallSectionID}/problem/${problemId}`);
@@ -521,6 +529,7 @@ export default function WallSectionPage() {
           <ArrowLeftIcon className="size-4" />
         </Button>
 
+        {section && (
         <section>
           <Card
             className="relative mb-7 gap-0 overflow-hidden py-0 ring-0"
@@ -573,7 +582,9 @@ export default function WallSectionPage() {
             </div>
           </Card>
         </section>
+        )}
 
+        {section && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-baseline gap-2">
             <h2 className="m-0 text-lg font-semibold" style={{ color: colors.muted }}>
@@ -612,6 +623,7 @@ export default function WallSectionPage() {
             )}
           </div>
         </div>
+        )}
 
         {fetchError && (
           <div
@@ -626,11 +638,11 @@ export default function WallSectionPage() {
           </div>
         )}
 
-        {problems.length === 0 ? (
+        {section && problems.length === 0 ? (
           <p className="m-0" style={{ color: colors.subtle }}>
             No problems found for this wall section.
           </p>
-        ) : (
+        ) : section ? (
           <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))]">
             {problems.map((problem) => (
               <article key={problem.problemId} className="h-full">
@@ -703,7 +715,7 @@ export default function WallSectionPage() {
               </article>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
 
       <Dialog

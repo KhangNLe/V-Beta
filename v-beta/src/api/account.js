@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { getAuth, deleteUser } from "firebase/auth";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * @param {import("firebase/auth").User} user
@@ -13,7 +14,10 @@ export async function fetchAccountInfo(user) {
   });
   
   if (!response.ok) {
-    const errorText = await response.text();
+    const errorText = await readApiError(
+      response,
+      `Failed to fetch account info: ${response.status}`,
+    );
     throw new Error(`Failed to fetch account info: ${response.status} ${response.statusText} - ${errorText}`);
   }
   const data = await response.json();
@@ -33,7 +37,10 @@ export async function deleteAccount(user) {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
+    const errorText = await readApiError(
+      response,
+      `Failed to delete account: ${response.status}`,
+    );
     throw new Error(`Failed to delete account: ${response.status} ${response.statusText} - ${errorText}`);
   }
 

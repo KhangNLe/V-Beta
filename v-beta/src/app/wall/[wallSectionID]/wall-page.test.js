@@ -243,12 +243,25 @@ describe("WallSectionPage coverage", () => {
   });
 
   describe("Boundaries and Interfaces", () => {
-    it("redirects if wall section id does not exist", async () => {
-      renderWall({ param: "999", sections: [section] });
-      await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith("That wall section does not exist.");
+    it("shows the missing wall error and stays on the page", async () => {
+      useParams.mockReturnValue({ wallSectionID: "999" });
+      useRequireAuth.mockReturnValue({
+        ready: true,
+        user: setterUser,
+        account: { roleName: "SETTER" },
       });
-      expect(mockReplace).toHaveBeenCalledWith("/main-page");
+      fetchWallSectionsForUser.mockResolvedValue([section]);
+      fetchWallSectionProblemsForUser.mockRejectedValue(
+        new Error("Wall Section with id 999 does not exist."),
+      );
+      render(<WallSectionPage />);
+      expect(
+        await screen.findByText("Wall Section with id 999 does not exist."),
+      ).toBeInTheDocument();
+      expect(toast.error).toHaveBeenCalledWith(
+        "Wall Section with id 999 does not exist.",
+      );
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it("calls section and problems APIs with expected arguments", async () => {
@@ -560,6 +573,7 @@ describe("WallSectionPage coverage", () => {
       useRequireAuth.mockReturnValue({ ready: true, user: setterUser, account: { roleName: "SETTER" } });
       render(<WallSectionPage />);
       expect(await screen.findByText("Failed to fetch: 500")).toBeInTheDocument();
+      expect(toast.error).toHaveBeenCalledWith("Failed to fetch: 500");
     });
 
     it("shows toast and fallback when problem fetch fails", async () => {

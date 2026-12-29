@@ -1,24 +1,8 @@
 import { API_BASE_URL } from "@/app/envExports";
+import { readApiError } from "./apiError";
 
 /** Page size for `GET /api/moderate/logbook` (1-based `offSetPlace`). */
 export const LOGBOOK_PAGE_SIZE = 25;
-
-/**
- * @param {Response} response
- * @param {string} fallback
- */
-async function readErrorDetail(response, fallback) {
-  let detail = fallback;
-  try {
-    const text = await response.text();
-    if (text && text.trim()) {
-      detail = text.trim().slice(0, 200);
-    }
-  } catch {
-    // ignore body parse failures
-  }
-  return detail;
-}
 
 /**
  * @param {unknown} offSetPlace
@@ -54,7 +38,7 @@ export async function fetchLogbook(user, options = {}) {
   if (!response.ok) {
     if (options.moderationId != null && response.status === 404) {
       throw new Error(
-        await readErrorDetail(response, "Moderation not found"),
+        await readApiError(response, "Moderation not found"),
       );
     }
     if (
@@ -65,7 +49,7 @@ export async function fetchLogbook(user, options = {}) {
       throw new Error("Access denied.");
     }
     throw new Error(
-      await readErrorDetail(
+      await readApiError(
         response,
         `Failed to load logbook: ${response.status}`,
       ),

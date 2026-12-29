@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/app/envExports";
 import { toast } from "react-toastify";
+import { readApiError } from "./apiError";
 
 /**
  * Post a new comment for a problem.
@@ -20,7 +21,9 @@ export async function postCommentForUser(user, problemId, commentInfo) {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to post comment: ${response.status}`);
+    throw new Error(
+      await readApiError(response, `Failed to post comment: ${response.status}`),
+    );
   }
 }
 
@@ -57,7 +60,7 @@ export async function postDiscussionReply(user, payload) {
   });
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "Unknown error");
+    const errorText = await readApiError(response, "Unknown error");
     throw new Error(`Failed to post reply: ${response.status} ${errorText}`);
   }
 
@@ -86,7 +89,10 @@ export async function deleteUserComment(user, payload){
   });
 
   if (!response.ok) {
-    const message = `Failed to delete comment: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to delete comment: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
@@ -120,7 +126,10 @@ export async function addUserSuggestedGrade(user, payload, problemId){
   });
 
   if (!response.ok) {
-    const message = `Failed to add suggested grade: ${response.status}`;
+    const message = await readApiError(
+      response,
+      `Failed to add suggested grade: ${response.status}`,
+    );
     toast.error(message);
     throw new Error(message);
   }
